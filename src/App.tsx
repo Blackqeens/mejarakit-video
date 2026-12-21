@@ -15,6 +15,7 @@ import { FlowStepper, type WizardStep } from './components/FlowStepper';
 import { Header } from './components/Header';
 import { MoodMusicPanel } from './components/MoodMusicPanel';
 import { SceneBoard } from './components/SceneBoard';
+import { VoEnginePanel } from './components/VoEnginePanel';
 import {
   AUDIO_PRESETS,
   SAMPLE_LONG_16_9,
@@ -30,6 +31,7 @@ import type {
   ThemeId,
   VideoFormat,
 } from './types';
+import { exportProjectBackupJson, parseProjectBackupJson } from './utils/backup';
 import {
   deleteAssetById,
   deleteProjectById,
@@ -80,6 +82,7 @@ export function App() {
   const [toast, setToast] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const enableLocalTts = import.meta.env.VITE_ENABLE_LOCAL_TTS === 'true';
+  const ttsApiUrl = (import.meta.env.VITE_TTS_API_URL || '').trim();
 
   const activeProject = useMemo(
     () => projects.find((p) => p.id === activeProjectId) ?? projects[0],
@@ -233,6 +236,86 @@ export function App() {
     setAllAssets((prev) => prev.filter((a) => a.projectId !== deleteId));
     await deleteProjectById(deleteId);
     showToast('Proyek dihapus.');
+  };
+
+  const handleExportBackup = () => {
+    exportProjectBackupJson(activeProject);
+    showToast('Backup proyek (.json) berhasil diunduh.');
+  };
+
+  const handleImportBackup = async (rawJson: string) => {
+    try {
+      const restored = parseProjectBackupJson(rawJson);
+      setProjects((prev) => [restored, ...prev]);
+      setActiveProjectId(restored.id);
+      setActiveStep(1);
+      await saveProject(restored);
+      showToast(`Proyek "${restored.name}" berhasil di-restore!`);
+    } catch {
+      showToast('File backup .json tidak valid.');
+    }
+  };
+
+  const handleAttachVoBlob = async (
+    sceneIndex: number,
+    blob: Blob,
+    filename: string,
+    durationSec: number,
+  ) => {
+    const existingSceneAssets = projectAssets.filter((a) => a.sceneIndex === sceneIndex);
+    const prevAutoVo = existingSceneAssets.find(
+      (a) => a.kind === 'vo' && a.originalName === filename,
+    );
+
+    if (prevAutoVo) {
+      const updated: SceneAsset = {
+        ...prevAutoVo,
+        blob,
+        size: blob.size,
+        mimeType: 'audio/mpeg',
+        createdAt: Date.now(),
+      };
+      await saveAsset(updated);
+      setAllAssets((prev) => prev.map((a) => (a.id === updated.id ? updated : a)));
+    } else {
+      const nextOrder =
+        existingSceneAssets.length > 0
+          ? Math.max(...existingSceneAssets.map((a) => a.order)) + 1
+          : 0;
+      const asset: SceneAsset = {
+        id: `${Date.now()}_${Math.random().toString(36).slice(2, 9)}`,
+        projectId: activeProject.id,
+        sceneIndex,
+        order: nextOrder,
+        kind: 'vo',
+        label: 'narasi',
+        originalName: filename,
+        mimeType: 'audio/mpeg',
+        size: blob.size,
+        blob,
+        createdAt: Date.now(),
+      };
+      await saveAsset(asset);
+      setAllAssets((prev) =>
+        [...prev, asset].sort((a, b) => a.sceneIndex - b.sceneIndex || a.order - b.order),
+      );
+    }
+
+    // Automatically mark VO checklist as done for this scene
+    const curCheck = activeProject.checklists[sceneIndex] ?? {
+      visual: false,
+      vo: false,
+      audio: false,
+    };
+    updateActiveProject({
+      checklists: {
+        ...activeProject.checklists,
+        [sceneIndex]: { ...curCheck, vo: true },
+      },
+    });
+    showToast(
+      `VO Scene ${sceneIndex} (${durationSec > 0 ? `${durationSec}d` : 'siap'}) otomatis masuk ke Langkah 4!`,
+    );
   };
 
   const handleApplyPresetToEmpty = () => {
@@ -484,6 +567,8 @@ export function App() {
         onRenameProject={(name) => updateActiveProject({ name })}
         onDeleteProject={handleDeleteProject}
         onFormatChange={(format: VideoFormat) => updateActiveProject({ format })}
+        onExportBackup={handleExportBackup}
+        onImportBackup={handleImportBackup}
         onDownloadManifest={handleDownloadManifest}
         onExportZip={handleExportZip}
       />
@@ -573,6 +658,14 @@ export function App() {
           {/* STEP 3: Cari Klip Visual & Buat VO */}
           {activeStep === 3 && (
             <div className="space-y-4">
+              {ttsApiUrl && (
+                <VoEnginePanel
+                  apiUrl={ttsApiUrl}
+                  scenes={scenes}
+                  onAttachVoBlob={handleAttachVoBlob}
+                />
+              )}
+
               <div className="themed-card rounded-2xl p-4 sm:p-5">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <div>

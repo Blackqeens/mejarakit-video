@@ -2,6 +2,7 @@
 
 interface ImportMetaEnv {
   readonly VITE_ENABLE_LOCAL_TTS?: string;
+  readonly VITE_TTS_API_URL?: string;
 }
 
 interface ImportMeta {

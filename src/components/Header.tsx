@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import {
   Archive,
   CheckCircle2,
@@ -7,6 +8,8 @@ import {
   ExternalLink,
   Film,
   FolderPlus,
+  HardDriveDownload,
+  HardDriveUpload,
   ListOrdered,
   Loader2,
   Trash2,
@@ -30,6 +33,8 @@ interface HeaderProps {
   onRenameProject: (name: string) => void;
   onDeleteProject: () => void;
   onFormatChange: (format: VideoFormat) => void;
+  onExportBackup: () => void;
+  onImportBackup: (rawJson: string) => void;
   onDownloadManifest: () => void;
   onExportZip: () => void;
 }
@@ -50,10 +55,27 @@ export function Header({
   onRenameProject,
   onDeleteProject,
   onFormatChange,
+  onExportBackup,
+  onImportBackup,
   onDownloadManifest,
   onExportZip,
 }: HeaderProps) {
+  const backupInputRef = useRef<HTMLInputElement | null>(null);
   const enableLocalTts = import.meta.env.VITE_ENABLE_LOCAL_TTS === 'true';
+
+  const handleBackupFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        onImportBackup(reader.result);
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
+
   return (
     <header className="themed-card sticky top-0 z-30 border-x-0 border-t-0 shadow-sm">
       <div className="mx-auto flex max-w-[1680px] flex-col gap-2.5 px-4 py-3 sm:px-6">
@@ -182,6 +204,33 @@ export function Header({
               <FolderPlus className="h-3.5 w-3.5" style={{ color: 'var(--accent)' }} />
               + Proyek Kosong Baru
             </button>
+
+            <button
+              type="button"
+              onClick={onExportBackup}
+              className="themed-sub inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-bold transition hover:opacity-85"
+              title="Simpan cadangan proyek (.json) ke komputer agar aman dari Clear Cache browser"
+            >
+              <HardDriveDownload className="h-3.5 w-3.5" style={{ color: 'var(--accent)' }} />
+              Backup
+            </button>
+
+            <button
+              type="button"
+              onClick={() => backupInputRef.current?.click()}
+              className="themed-sub inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-bold transition hover:opacity-85"
+              title="Muat kembali file backup proyek (.json)"
+            >
+              <HardDriveUpload className="h-3.5 w-3.5" />
+              Restore
+            </button>
+            <input
+              ref={backupInputRef}
+              type="file"
+              accept=".json,application/json"
+              className="hidden"
+              onChange={handleBackupFile}
+            />
 
             {projects.length > 1 && (
               <button
