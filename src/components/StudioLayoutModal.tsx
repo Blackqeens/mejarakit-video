@@ -34,6 +34,7 @@ type CameraType = 'phone' | 'webcam' | 'apsc' | 'fullframe';
 type LensType = 'wide' | 'normal' | 'portrait';
 type ApertureType = 'f18' | 'f28' | 'f35';
 type LightGear = 'window' | 'single' | 'dual' | 'three' | 'four';
+type PodcastLightMode = 'both_even' | 'two_keys';
 type AudioSetup = 'lav_cable' | 'shotgun_cam' | 'usb_desk' | 'wireless';
 type RoomSize = 'small' | 'medium' | 'large';
 type FpsOption = 24 | 30 | 60;
@@ -44,7 +45,8 @@ type DragTarget =
   | 'keyLight'
   | 'fillLight'
   | 'rimLight'
-  | 'accentLight';
+  | 'accentLight'
+  | 'reflector';
 
 interface Point {
   x: number;
@@ -276,6 +278,7 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
   const [lensType, setLensType] = useState<LensType>('wide');
   const [aperture, setAperture] = useState<ApertureType>('f35');
   const [lightGear, setLightGear] = useState<LightGear>('three');
+  const [podcastLightMode, setPodcastLightMode] = useState<PodcastLightMode>('two_keys');
   const [audioSetup, setAudioSetup] = useState<AudioSetup>('lav_cable');
   const [roomSize, setRoomSize] = useState<RoomSize>('medium');
   const [fps, setFps] = useState<FpsOption>(30);
@@ -287,13 +290,14 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
   const [fillLight, setFillLight] = useState<Point>({ x: 0.82, y: 0.68 });
   const [rimLight, setRimLight] = useState<Point>({ x: 0.22, y: 0.22 });
   const [accentLight, setAccentLight] = useState<Point>({ x: 0.82, y: 0.18 });
+  const [reflector, setReflector] = useState<Point>({ x: 0.76, y: 0.44 });
 
   const room = ROOM_DIMS[roomSize];
   const lens = LENS_INFO[lensType];
   const audioInfo = AUDIO_INFO[audioSetup];
   const scenarioInfo = SCENARIO_INFO[scenario];
 
-  const hasFill = lightGear === 'three' || lightGear === 'four';
+  const hasFill = lightGear === 'three' || lightGear === 'four' || (scenario === 'podcast_2' && podcastLightMode === 'two_keys');
   const hasRim = lightGear === 'three' || lightGear === 'four';
   const hasAccent = lightGear === 'dual' || lightGear === 'four';
 
@@ -303,8 +307,8 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
         setCreator({ x: 0.34, y: 0.44 });
         setGuest({ x: 0.66, y: 0.44 });
         setCamera({ x: 0.50, y: 0.82 });
-        setKeyLight({ x: 0.50, y: 0.66 });
-        setFillLight({ x: 0.20, y: 0.66 });
+        setKeyLight({ x: 0.24, y: 0.70 });
+        setFillLight({ x: 0.76, y: 0.70 });
         setRimLight({ x: 0.80, y: 0.22 });
         setAccentLight({ x: 0.50, y: 0.16 });
         break;
@@ -332,6 +336,7 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
         setFillLight({ x: 0.80, y: 0.54 });
         setRimLight({ x: 0.22, y: 0.56 });
         setAccentLight({ x: 0.80, y: 0.18 });
+        setReflector({ x: 0.76, y: 0.44 });
         break;
       case 'broll_low_angle':
         setCreator({ x: 0.50, y: 0.44 });
@@ -410,6 +415,11 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
     const fillDist = Math.hypot((fillLight.x - creator.x) * room.w, (fillLight.y - creator.y) * room.h);
     const rimDist = Math.hypot((rimLight.x - creator.x) * room.w, (rimLight.y - creator.y) * room.h);
     const accDist = Math.hypot((accentLight.x - creator.x) * room.w, (accentLight.y - creator.y) * room.h);
+    const reflectorDist = Math.hypot((reflector.x - creator.x) * room.w, (reflector.y - creator.y) * room.h);
+
+    // Estimated Lux received on subject surface from a typical 2000-lumen softbox key light
+    const keyLumens = lightGear === 'window' ? 3200 : 2000;
+    const estLux = Math.round(keyLumens / Math.max(0.45, keyDist * keyDist * 1.5));
 
     const camAngle = Math.atan2(dyCam, dxCam);
     const keyAngle = Math.atan2(dyKey, dxKey);
@@ -480,8 +490,35 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
     }
 
     score = Math.max(15, Math.min(100, score));
-    return { camDist, keyDist, fillDist, rimDist, accDist, bgDepth, keyAngleDeg, diffRad, score, tips };
-  }, [creator, camera, keyLight, fillLight, rimLight, accentLight, room, audioSetup, audioInfo, scenario, scenarioInfo]);
+    return {
+      camDist,
+      keyDist,
+      fillDist,
+      rimDist,
+      accDist,
+      reflectorDist,
+      estLux,
+      bgDepth,
+      keyAngleDeg,
+      diffRad,
+      score,
+      tips,
+    };
+  }, [
+    creator,
+    camera,
+    keyLight,
+    fillLight,
+    rimLight,
+    accentLight,
+    reflector,
+    room,
+    audioSetup,
+    audioInfo,
+    scenario,
+    scenarioInfo,
+    lightGear,
+  ]);
 
   const handlePointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
     if (!dragging || !svgRef.current) return;
@@ -498,6 +535,7 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
     if (dragging === 'fillLight') setFillLight({ x: nx, y: ny });
     if (dragging === 'rimLight') setRimLight({ x: nx, y: ny });
     if (dragging === 'accentLight') setAccentLight({ x: nx, y: ny });
+    if (dragging === 'reflector') setReflector({ x: nx, y: ny });
   };
 
   if (!open) return null;
@@ -509,6 +547,7 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
   const fillPx = toPx(fillLight);
   const rimPx = toPx(rimLight);
   const accPx = toPx(accentLight);
+  const refPx = toPx(reflector);
 
   const deg = (rad: number) => (rad * 180) / Math.PI;
   const camToCreator = Math.atan2(cPx.y - camPx.y, cPx.x - camPx.x);
@@ -519,8 +558,10 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
       : deg(Math.atan2(camPx.y - cPx.y, camPx.x - cPx.x)) + 90;
   const guestFacingDeg = deg(Math.atan2(camPx.y - gPx.y, camPx.x - gPx.x)) + 90;
   const keyAngleToCreator = deg(Math.atan2(cPx.y - keyPx.y, cPx.x - keyPx.x)) + 90;
-  const fillAngleToCreator = deg(Math.atan2(cPx.y - fillPx.y, cPx.x - fillPx.x)) + 90;
+  const fillTargetPx = scenario === 'podcast_2' && podcastLightMode === 'two_keys' ? gPx : cPx;
+  const fillAngleToTarget = deg(Math.atan2(fillTargetPx.y - fillPx.y, fillTargetPx.x - fillPx.x)) + 90;
   const rimAngleToCreator = deg(Math.atan2(cPx.y - rimPx.y, cPx.x - rimPx.x)) + 90;
+  const refAngleToCreator = deg(Math.atan2(cPx.y - refPx.y, cPx.x - refPx.x));
 
   const isTabletop =
     scenario === 'product_review' ||
@@ -536,10 +577,6 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
   const propPx = {
     x: cPx.x + Math.cos(propAngle) * 42,
     y: cPx.y + Math.sin(propAngle) * 42,
-  };
-  const reflectorPx = {
-    x: cPx.x + 68,
-    y: cPx.y + 18,
   };
 
   const fovHalfRad = ((lens.fovDeg / 2) * Math.PI) / 180;
@@ -721,7 +758,10 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
                 {/* Light Cones */}
                 {hasAccent && <circle cx={accPx.x} cy={accPx.y} r={54} fill="url(#accentGlowGrad)" pointerEvents="none" />}
                 <polygon points={makeBeam(keyPx, cPx, 0.32)} fill="url(#keyBeamGrad)" pointerEvents="none" />
-                {hasFill && <polygon points={makeBeam(fillPx, cPx, 0.28)} fill="url(#fillBeamGrad)" pointerEvents="none" />}
+                {scenario === 'podcast_2' && podcastLightMode === 'both_even' && (
+                  <polygon points={makeBeam(keyPx, gPx, 0.30)} fill="url(#keyBeamGrad)" pointerEvents="none" />
+                )}
+                {hasFill && <polygon points={makeBeam(fillPx, fillTargetPx, 0.28)} fill="url(#fillBeamGrad)" pointerEvents="none" />}
                 {hasRim && <polygon points={makeBeam(rimPx, cPx, 0.24, 5)} fill="url(#rimBeamGrad)" pointerEvents="none" />}
 
                 {/* Camera FOV Cone */}
@@ -806,14 +846,47 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
                   </g>
                 )}
 
-                {/* White Reflector Prop */}
+                {/* Draggable White Reflector Prop */}
                 {hasReflector && (
-                  <g transform={`translate(${reflectorPx.x}, ${reflectorPx.y}) rotate(-25)`} pointerEvents="none">
-                    <rect x={-4} y={-20} width={8} height={40} rx={3} fill="#ffffff" stroke="#0284c7" strokeWidth={2} />
-                    <text x={14} y={4} fontSize="9" fontWeight="800" fill="#0284c7" transform="rotate(25)">
-                      Reflektor Putih
+                  <>
+                    <line
+                      x1={refPx.x}
+                      y1={refPx.y}
+                      x2={cPx.x}
+                      y2={cPx.y}
+                      stroke="#0284c7"
+                      strokeWidth={1}
+                      strokeDasharray="3 4"
+                      opacity={0.45}
+                      pointerEvents="none"
+                    />
+                    <text
+                      x={(refPx.x + cPx.x) / 2 + 6}
+                      y={(refPx.y + cPx.y) / 2 - 4}
+                      fontSize="9"
+                      fontWeight="700"
+                      fill="#0284c7"
+                      opacity={0.65}
+                    >
+                      Ref: {metrics.reflectorDist.toFixed(2)}m
                     </text>
-                  </g>
+                    <g
+                      transform={`translate(${refPx.x}, ${refPx.y})`}
+                      style={{ cursor: 'grab' }}
+                      filter="url(#softShadow)"
+                      onPointerDown={(e) => {
+                        e.currentTarget.setPointerCapture(e.pointerId);
+                        setDragging('reflector');
+                      }}
+                    >
+                      <g transform={`rotate(${refAngleToCreator})`}>
+                        <rect x={-4} y={-22} width={8} height={44} rx={3} fill="#ffffff" stroke="#0284c7" strokeWidth={2.2} />
+                      </g>
+                      <text y={31} textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#0284c7">
+                        Reflektor (Geser)
+                      </text>
+                    </g>
+                  </>
                 )}
 
                 {/* Monitor / Laptop Prop */}
@@ -923,12 +996,12 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
                       setDragging('fillLight');
                     }}
                   >
-                    <g transform={`rotate(${fillAngleToCreator})`}>
+                    <g transform={`rotate(${fillAngleToTarget})`}>
                       <rect x={-14} y={-6} width={28} height={12} rx={4} fill="#0284c7" stroke="#ffffff" strokeWidth={2} />
                       <line x1={-10} y1={6} x2={10} y2={6} stroke="#bae6fd" strokeWidth={2.5} />
                     </g>
                     <text y={25} textAnchor="middle" fontSize="9.5" fontWeight="800" fill="var(--text-main)">
-                      Fill Light
+                      {scenario === 'podcast_2' && podcastLightMode === 'two_keys' ? 'Lampu Tamu' : 'Fill Light'}
                     </text>
                   </g>
                 )}
@@ -1079,6 +1152,22 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
                   <option value="daily_vlog">Vlog / Aktivitas Harian (Moving / Gimbal)</option>
                 </optgroup>
               </select>
+
+              {scenario === 'podcast_2' && (
+                <div>
+                  <label className="mb-0.5 block text-[11px] font-bold" style={{ color: 'var(--text-muted)' }}>
+                    Opsi Pencahayaan Podcast (2 Orang)
+                  </label>
+                  <select
+                    value={podcastLightMode}
+                    onChange={(e) => setPodcastLightMode(e.target.value as PodcastLightMode)}
+                    className="themed-card w-full rounded-lg px-2.5 py-1.5 text-xs font-bold outline-none"
+                  >
+                    <option value="two_keys">2 Lampu Terpisah (1 Sorot Kreator + 1 Sorot Tamu)</option>
+                    <option value="both_even">1 Lampu Tengah Atas (Sorot Merata 2 Orang)</option>
+                  </select>
+                </div>
+              )}
             </div>
 
             <div className="themed-sub space-y-2.5 rounded-2xl p-3.5">
@@ -1214,6 +1303,12 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
                   </strong>
                 </div>
                 <div className="themed-card flex justify-between gap-2 rounded-lg px-2.5 py-1.5">
+                  <span style={{ color: 'var(--text-muted)' }}>Key Light (Acuan Lumen)</span>
+                  <strong className="text-right">
+                    {lightGear === 'window' ? '±3.000 lm (Tirai tipis)' : '1.500 – 3.000 lm'} • ~{metrics.estLux} Lux
+                  </strong>
+                </div>
+                <div className="themed-card flex justify-between gap-2 rounded-lg px-2.5 py-1.5">
                   <span style={{ color: 'var(--text-muted)' }}>Jarak &amp; Tinggi Key Light</span>
                   <strong className="text-right">
                     {scenarioInfo.idealLightDist} • {scenarioInfo.idealLightHeight}
@@ -1221,20 +1316,28 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
                 </div>
                 {hasFill && (
                   <div className="themed-card flex justify-between gap-2 rounded-lg px-2.5 py-1.5">
-                    <span style={{ color: 'var(--text-muted)' }}>Fill Light (Lampu 2)</span>
-                    <strong className="text-right">1.2 – 1.8 m • Sejajar mata (daya 50%)</strong>
+                    <span style={{ color: 'var(--text-muted)' }}>
+                      {scenario === 'podcast_2' && podcastLightMode === 'two_keys' ? 'Lampu Tamu (1.500–2.500 lm)' : 'Fill Light (600–1.200 lm)'}
+                    </span>
+                    <strong className="text-right">1.2 – 1.8 m • Sejajar mata</strong>
                   </div>
                 )}
                 {hasRim && (
                   <div className="themed-card flex justify-between gap-2 rounded-lg px-2.5 py-1.5">
-                    <span style={{ color: 'var(--text-muted)' }}>Rim / Hair Light (Lampu 3)</span>
+                    <span style={{ color: 'var(--text-muted)' }}>Rim Light (500–1.000 lm)</span>
                     <strong className="text-right">1.0 – 1.6 m • Tinggi ±1.8–2.0 m belakang</strong>
                   </div>
                 )}
                 {hasAccent && (
                   <div className="themed-card flex justify-between gap-2 rounded-lg px-2.5 py-1.5">
-                    <span style={{ color: 'var(--text-muted)' }}>Warm Accent Latar (Lampu 4)</span>
-                    <strong className="text-right">0.3 – 0.6 m dari dinding latar</strong>
+                    <span style={{ color: 'var(--text-muted)' }}>Warm Accent (300–600 lm)</span>
+                    <strong className="text-right">0.3 – 0.6 m dari dinding latar (3200K)</strong>
+                  </div>
+                )}
+                {hasReflector && (
+                  <div className="themed-card flex justify-between gap-2 rounded-lg px-2.5 py-1.5">
+                    <span style={{ color: 'var(--text-muted)' }}>Reflektor Putih (Pantulan)</span>
+                    <strong className="text-right">0.4 – 0.8 m sisi lawan Key • Isi bayangan produk</strong>
                   </div>
                 )}
                 <div className="themed-card flex justify-between gap-2 rounded-lg px-2.5 py-1.5">
