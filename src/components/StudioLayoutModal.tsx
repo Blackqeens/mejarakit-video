@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   Camera,
   CheckCircle2,
+  Clapperboard,
   Lightbulb,
   Mic,
   Sparkles,
@@ -17,6 +18,7 @@ interface StudioLayoutModalProps {
   onClose: () => void;
 }
 
+type ScenarioType = 'talking_head' | 'product_review' | 'screen_tutorial' | 'daily_vlog';
 type CameraType = 'phone' | 'webcam' | 'apsc' | 'fullframe';
 type LensType = 'wide' | 'normal' | 'portrait';
 type ApertureType = 'f18' | 'f28' | 'f35';
@@ -31,6 +33,46 @@ interface Point {
   y: number;
 }
 
+const SCENARIO_INFO: Record<
+  ScenarioType,
+  {
+    label: string;
+    shortTip: string;
+    recommendedLens: LensType;
+    recommendedAudio: AudioSetup;
+    recommendedLight: LightGear;
+  }
+> = {
+  talking_head: {
+    label: 'Talking Head (Bicara Depan Kamera)',
+    shortTip: 'Kamera sejajar mata, Key Light 45°, jarak latar ≥ 1.4m agar berdimensi.',
+    recommendedLens: 'wide',
+    recommendedAudio: 'lav_cable',
+    recommendedLight: 'three',
+  },
+  product_review: {
+    label: 'Review / Demo Produk (Meja & Produk)',
+    shortTip: 'Kamera agak tinggi 30–45° ke meja produk, gunakan f/4.0–f/5.6 agar seluruh produk tajam.',
+    recommendedLens: 'normal',
+    recommendedAudio: 'shotgun_cam',
+    recommendedLight: 'three',
+  },
+  screen_tutorial: {
+    label: 'Tutorial Layar / Edukasi (Laptop/Monitor)',
+    shortTip: 'Key Light di samping monitor (45°) agar layar tidak silau; mic USB dekat mulut 15–20 cm.',
+    recommendedLens: 'wide',
+    recommendedAudio: 'usb_desk',
+    recommendedLight: 'dual',
+  },
+  daily_vlog: {
+    label: 'Vlog / Aktivitas Harian (Dinamis)',
+    shortTip: 'Lensa Wide (1x), menghadap sumber cahaya 45°, gunakan Mic Wireless / Shotgun tanpa kabel panjang.',
+    recommendedLens: 'wide',
+    recommendedAudio: 'wireless',
+    recommendedLight: 'window',
+  },
+};
+
 const ROOM_DIMS: Record<RoomSize, { label: string; w: number; h: number }> = {
   small: { label: 'Sempit (2.2m × 2.5m)', w: 2.2, h: 2.5 },
   medium: { label: 'Standar (3.0m × 3.5m)', w: 3.0, h: 3.5 },
@@ -38,37 +80,34 @@ const ROOM_DIMS: Record<RoomSize, { label: string; w: number; h: number }> = {
 };
 
 const LENS_INFO: Record<LensType, { label: string; minDist: number; maxDist: number; fovDeg: number }> = {
-  wide: { label: 'Wide (HP 1x / 16–24mm)', minDist: 0.7, maxDist: 1.3, fovDeg: 68 },
-  normal: { label: 'Normal (35mm)', minDist: 0.9, maxDist: 1.6, fovDeg: 48 },
-  portrait: { label: 'Portrait (50mm / HP 2x)', minDist: 1.2, maxDist: 2.2, fovDeg: 34 },
+  wide: { label: 'Wide (HP 1x / 16–24mm)', minDist: 0.6, maxDist: 1.3, fovDeg: 68 },
+  normal: { label: 'Normal (35mm)', minDist: 0.8, maxDist: 1.6, fovDeg: 48 },
+  portrait: { label: 'Portrait (50mm / HP 2x)', minDist: 1.1, maxDist: 2.2, fovDeg: 34 },
 };
 
-const AUDIO_INFO: Record<
-  AudioSetup,
-  { label: string; cableTip: string; distance: string }
-> = {
+const AUDIO_INFO: Record<AudioSetup, { label: string; cableTip: string; distance: string }> = {
   lav_cable: {
     label: 'Mic Kabel Clip-On (3.5mm / Type-C)',
     cableTip:
-      'Jalur kabel 1.5–2m lewat bawah baju & lantai menuju kamera/HP. Sisakan sedikit lengkungan agar tidak ketarik saat menoleh, dan jauhkan dari kabel listrik AC.',
+      'Jalur kabel 1.5–2m lewat bawah baju & lantai ke kamera/HP. Sisakan lengkungan agar tidak ketarik, jauhkan dari kabel listrik AC.',
     distance: '15 cm di dada',
   },
   shotgun_cam: {
     label: 'Shotgun Mic di Kamera (Kabel TRS)',
     cableTip:
-      'Kabel TRS pendek langsung ke port mic kamera/HP (pakai adapter TRRS jika HP). Pastikan kamera ≤ 1.2m agar suara tidak bergema.',
+      'Kabel TRS pendek ke port mic kamera/HP. Pastikan jarak kamera ≤ 1.2m agar suara tetap padat tanpa gema.',
     distance: 'Sesuai jarak kamera',
   },
   usb_desk: {
     label: 'Mic USB / Podcast di Meja (Boom Arm)',
     cableTip:
-      'Kabel USB mengarah ke laptop/rekam terpisah. Arahkan ujung mic miring 45° dari mulut (15–20 cm) tepat di luar batas bawah frame.',
+      'Kabel USB ke laptop/PC. Posisikan kapsul mic 15–20 cm miring 45° dari mulut tepat di luar batas bawah frame.',
     distance: '15–20 cm dari mulut',
   },
   wireless: {
     label: 'Mic Wireless (Clip-On Tanpa Kabel Panjang)',
     cableTip:
-      'Receiver menempel di kamera lewat kabel TRS pendek; transmitter di kerah kreator. Bebas bergerak tanpa risiko kabel tersangkut.',
+      'Receiver di kamera lewat kabel TRS pendek; transmitter di kerah. Ideal untuk aktivitas bergerak/vlog.',
     distance: '15 cm di kerah',
   },
 };
@@ -85,6 +124,7 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [dragging, setDragging] = useState<DragTarget | null>(null);
 
+  const [scenario, setScenario] = useState<ScenarioType>('talking_head');
   const [cameraType, setCameraType] = useState<CameraType>('phone');
   const [lensType, setLensType] = useState<LensType>('wide');
   const [aperture, setAperture] = useState<ApertureType>('f35');
@@ -93,7 +133,6 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
   const [roomSize, setRoomSize] = useState<RoomSize>('medium');
   const [fps, setFps] = useState<FpsOption>(30);
 
-  // Draggable normalized positions (0..1)
   const [creator, setCreator] = useState<Point>({ x: 0.52, y: 0.48 });
   const [camera, setCamera] = useState<Point>({ x: 0.52, y: 0.80 });
   const [keyLight, setKeyLight] = useState<Point>({ x: 0.22, y: 0.70 });
@@ -104,10 +143,66 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
   const room = ROOM_DIMS[roomSize];
   const lens = LENS_INFO[lensType];
   const audioInfo = AUDIO_INFO[audioSetup];
+  const scenarioInfo = SCENARIO_INFO[scenario];
 
   const hasFill = lightGear === 'three' || lightGear === 'four';
   const hasRim = lightGear === 'three' || lightGear === 'four';
   const hasAccent = lightGear === 'dual' || lightGear === 'four';
+
+  const applyPresetPositions = (targetScenario: ScenarioType, targetRoom: RoomSize) => {
+    if (targetScenario === 'product_review') {
+      setCreator({ x: 0.50, y: 0.38 });
+      setCamera({ x: 0.50, y: 0.72 });
+      setKeyLight({ x: 0.20, y: 0.58 });
+      setFillLight({ x: 0.80, y: 0.58 });
+      setRimLight({ x: 0.25, y: 0.18 });
+      setAccentLight({ x: 0.80, y: 0.16 });
+      return;
+    }
+    if (targetScenario === 'screen_tutorial') {
+      setCreator({ x: 0.50, y: 0.36 });
+      setCamera({ x: 0.64, y: 0.64 });
+      setKeyLight({ x: 0.18, y: 0.58 });
+      setFillLight({ x: 0.82, y: 0.58 });
+      setRimLight({ x: 0.22, y: 0.16 });
+      setAccentLight({ x: 0.82, y: 0.16 });
+      return;
+    }
+    if (targetScenario === 'daily_vlog') {
+      setCreator({ x: 0.54, y: 0.52 });
+      setCamera({ x: 0.54, y: 0.76 });
+      setKeyLight({ x: 0.26, y: 0.74 });
+      setFillLight({ x: 0.82, y: 0.70 });
+      setRimLight({ x: 0.24, y: 0.24 });
+      setAccentLight({ x: 0.80, y: 0.20 });
+      return;
+    }
+    // talking_head
+    if (targetRoom === 'small') {
+      setCreator({ x: 0.56, y: 0.56 });
+      setCamera({ x: 0.82, y: 0.84 });
+      setKeyLight({ x: 0.34, y: 0.84 });
+      setFillLight({ x: 0.86, y: 0.50 });
+      setRimLight({ x: 0.24, y: 0.30 });
+      setAccentLight({ x: 0.16, y: 0.16 });
+    } else {
+      setCreator({ x: 0.52, y: 0.48 });
+      setCamera({ x: 0.52, y: 0.82 });
+      setKeyLight({ x: 0.22, y: 0.72 });
+      setFillLight({ x: 0.82, y: 0.70 });
+      setRimLight({ x: 0.22, y: 0.20 });
+      setAccentLight({ x: 0.82, y: 0.18 });
+    }
+  };
+
+  const handleScenarioChange = (nextScenario: ScenarioType) => {
+    setScenario(nextScenario);
+    const info = SCENARIO_INFO[nextScenario];
+    setLensType(info.recommendedLens);
+    setAudioSetup(info.recommendedAudio);
+    setLightGear(info.recommendedLight);
+    applyPresetPositions(nextScenario, roomSize);
+  };
 
   const toPx = (p: Point) => ({
     x: PAD + p.x * INNER_W,
@@ -130,7 +225,6 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
     const keyAngleDeg = Math.round(Math.abs((diffRad * 180) / Math.PI));
     const keySide: 'kiri' | 'kanan' = diffRad >= 0 ? 'kiri' : 'kanan';
 
-    // Background depth
     const backDirX = -dxCam / (camDist || 1);
     const backDirY = -dyCam / (camDist || 1);
     const cxM = creator.x * room.w;
@@ -148,19 +242,19 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
     if (keyAngleDeg >= 30 && keyAngleDeg <= 58) {
       tips.push({
         ok: true,
-        text: `Key Light ${keyAngleDeg}° (${keySide}) — Pencahayaan 45° ideal & wajah berdimensi.`,
+        text: `Key Light ${keyAngleDeg}° (${keySide}) — Pencahayaan 45° ideal & wajah/objek berdimensi.`,
       });
     } else if (keyAngleDeg < 30) {
       score -= 15;
       tips.push({
         ok: false,
-        text: `Key Light ${keyAngleDeg}° terlalu lurus dari depan (wajah datar). Geser ke samping 35°–50°.`,
+        text: `Key Light ${keyAngleDeg}° terlalu lurus dari depan (flat / memantul di produk & layar). Geser ke samping 35°–50°.`,
       });
     } else if (keyAngleDeg <= 95) {
       score -= 12;
       tips.push({
         ok: false,
-        text: `Key Light ${keyAngleDeg}° terlalu menyamping (bayangan keras). Geser sedikit ke arah kamera.`,
+        text: `Key Light ${keyAngleDeg}° agak menyamping. Geser sedikit ke arah kamera agar sisi gelap tidak terlalu keras.`,
       });
     } else {
       score -= 35;
@@ -175,77 +269,53 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
     const idealMax = Number((lens.maxDist * cropFactor).toFixed(2));
 
     if (camDist >= idealMin && camDist <= idealMax) {
-      tips.push({
-        ok: true,
-        text: `Jarak kamera ${camDist.toFixed(2)} m pas untuk ${lens.label}.`,
-      });
+      tips.push({ ok: true, text: `Jarak kamera ${camDist.toFixed(2)} m pas untuk ${lens.label}.` });
     } else if (camDist < idealMin) {
-      score -= 20;
-      tips.push({
-        ok: false,
-        text: `Kamera terlalu dekat (${camDist.toFixed(2)} m). Mundurkan ke minimal ${idealMin} m.`,
-      });
+      score -= 18;
+      tips.push({ ok: false, text: `Kamera terlalu dekat (${camDist.toFixed(2)} m). Mundurkan ke minimal ${idealMin} m.` });
     } else {
       score -= 10;
+      tips.push({ ok: false, text: `Kamera agak jauh (${camDist.toFixed(2)} m). Dekatkan ke ${idealMin}–${idealMax} m.` });
+    }
+
+    if (bgDepth >= 1.3 || scenario === 'daily_vlog') {
+      tips.push({
+        ok: true,
+        text:
+          scenario === 'daily_vlog'
+            ? 'Mode Vlog: Gunakan lensa Wide (1x) + aktifkan Stabilizer agar gambar halus saat bergerak.'
+            : `Jarak latar ${bgDepth.toFixed(2)} m — Ruang terasa dalam & bebas bayangan tembok.`,
+      });
+    } else {
+      score -= 15;
       tips.push({
         ok: false,
-        text: `Kamera agak jauh (${camDist.toFixed(2)} m). Dekatkan ke ${idealMin}–${idealMax} m.`,
+        text: `Jarak latar ${bgDepth.toFixed(2)} m agak mepet dinding. Klik "Posisi Terbaik Otomatis" agar lebih lega.`,
       });
     }
 
-    if (bgDepth >= 1.4) {
-      tips.push({
-        ok: true,
-        text: `Jarak latar ${bgDepth.toFixed(2)} m — Ruang terasa dalam & latar rapi.`,
-      });
-    } else if (bgDepth >= 0.9) {
-      score -= 8;
-      tips.push({
-        ok: false,
-        text: `Jarak latar ${bgDepth.toFixed(2)} m cukup dekat. Geser kreator maju sedikit.`,
-      });
-    } else {
-      score -= 22;
-      tips.push({
-        ok: false,
-        text: `Terlalu mepet dinding belakang (${bgDepth.toFixed(2)} m)! Gunakan tombol "Posisi Terbaik Otomatis".`,
-      });
-    }
+    // Scenario-specific crucial tip
+    tips.push({ ok: true, text: `${scenarioInfo.shortTip}` });
 
-    if (audioSetup === 'shotgun_cam' && camDist > 1.35) {
+    if (scenario === 'daily_vlog' && audioSetup === 'lav_cable') {
       score -= 10;
       tips.push({
         ok: false,
-        text: `Mic di kamera berjarak ${camDist.toFixed(2)} m terlalu jauh (suara menggema). Dekatkan kamera ≤ 1.2 m atau pakai Mic Kabel/Wireless.`,
+        text: 'Mode Vlog dengan kabel panjang rawan tersangkut saat bergerak. Disarankan Mic Wireless atau Shotgun di kamera.',
+      });
+    } else if (audioSetup === 'shotgun_cam' && camDist > 1.35) {
+      score -= 10;
+      tips.push({
+        ok: false,
+        text: `Mic di kamera berjarak ${camDist.toFixed(2)} m terlalu jauh. Dekatkan ≤ 1.2 m atau pakai Mic Kabel/Wireless.`,
       });
     } else {
-      tips.push({
-        ok: true,
-        text: `Audio (${audioInfo.distance}): ${audioInfo.cableTip}`,
-      });
+      tips.push({ ok: true, text: `Audio (${audioInfo.distance}): ${audioInfo.cableTip}` });
     }
 
     score = Math.max(15, Math.min(100, score));
     return { camDist, bgDepth, keyAngleDeg, diffRad, score, tips };
-  }, [creator, camera, keyLight, room, lens, cameraType, audioSetup, audioInfo]);
-
-  const handleAutoOptimize = () => {
-    if (roomSize === 'small') {
-      setCreator({ x: 0.56, y: 0.56 });
-      setCamera({ x: 0.82, y: 0.84 });
-      setKeyLight({ x: 0.34, y: 0.84 });
-      setFillLight({ x: 0.86, y: 0.50 });
-      setRimLight({ x: 0.24, y: 0.30 });
-      setAccentLight({ x: 0.16, y: 0.16 });
-    } else {
-      setCreator({ x: 0.52, y: 0.48 });
-      setCamera({ x: 0.52, y: 0.82 });
-      setKeyLight({ x: 0.22, y: 0.72 });
-      setFillLight({ x: 0.82, y: 0.70 });
-      setRimLight({ x: 0.22, y: 0.20 });
-      setAccentLight({ x: 0.82, y: 0.18 });
-    }
-  };
+  }, [creator, camera, keyLight, room, lens, cameraType, audioSetup, audioInfo, scenario, scenarioInfo]);
 
   const handlePointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
     if (!dragging || !svgRef.current) return;
@@ -279,7 +349,14 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
   const fillAngleToCreator = deg(Math.atan2(cPx.y - fillPx.y, cPx.x - fillPx.x)) + 90;
   const rimAngleToCreator = deg(Math.atan2(cPx.y - rimPx.y, cPx.x - rimPx.x)) + 90;
 
-  // Camera FOV cone
+  // Prop position in front of creator (table/product or laptop/monitor)
+  const propDistPx = 42;
+  const propAngle = Math.atan2(camPx.y - cPx.y, camPx.x - cPx.x);
+  const propPx = {
+    x: cPx.x + Math.cos(propAngle) * propDistPx,
+    y: cPx.y + Math.sin(propAngle) * propDistPx,
+  };
+
   const fovHalfRad = ((lens.fovDeg / 2) * Math.PI) / 180;
   const fovLen = 115;
   const fovLeft = {
@@ -291,19 +368,17 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
     y: camPx.y + Math.sin(camToCreator + fovHalfRad) * fovLen,
   };
 
-  // Helper to render directional light beam cone
   const makeBeam = (src: Point, dst: Point, spread: number, extraLen = 20) => {
     const ang = Math.atan2(dst.y - src.y, dst.x - src.x);
     const len = Math.max(80, Math.hypot(dst.x - src.x, dst.y - src.y) + extraLen);
     return `${src.x},${src.y} ${src.x + Math.cos(ang - spread) * len},${src.y + Math.sin(ang - spread) * len} ${src.x + Math.cos(ang + spread) * len},${src.y + Math.sin(ang + spread) * len}`;
   };
 
-  // Mic & Audio Cable path
   const micPx =
     audioSetup === 'shotgun_cam'
       ? { x: camPx.x + 14, y: camPx.y - 14 }
       : audioSetup === 'usb_desk'
-        ? { x: cPx.x + 24, y: cPx.y + 24 }
+        ? { x: cPx.x + 26, y: cPx.y + 22 }
         : { x: cPx.x - 14, y: cPx.y + 18 };
   const cableCtrl = {
     x: Math.min(cPx.x, camPx.x) - 36,
@@ -312,13 +387,15 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
 
   const shutter = fps === 24 ? '1/50s' : fps === 30 ? '1/60s' : '1/120s';
   const recAperture =
-    cameraType === 'phone' || cameraType === 'webcam'
-      ? 'Otomatis (AE/AF Lock di wajah)'
-      : aperture === 'f18'
-        ? 'f/2.0 – f/2.8 (tajam + bokeh)'
-        : aperture === 'f28'
-          ? 'f/2.8 (maksimal terang)'
-          : 'f/3.5 – f/4.0 + latar ≥ 1.5 m';
+    scenario === 'product_review' && cameraType !== 'phone' && cameraType !== 'webcam'
+      ? 'f/4.0 – f/5.6 (seluruh produk tajam)'
+      : cameraType === 'phone' || cameraType === 'webcam'
+        ? 'Otomatis (AE/AF Lock)'
+        : aperture === 'f18'
+          ? 'f/2.0 – f/2.8 (tajam + bokeh)'
+          : aperture === 'f28'
+            ? 'f/2.8 (maksimal terang)'
+            : 'f/3.5 – f/4.0 + latar ≥ 1.5 m';
   const recWb =
     lightGear === 'window'
       ? '5500K – 5600K (Daylight)'
@@ -347,10 +424,10 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
           <div>
             <h2 className="flex items-center gap-2 text-base font-extrabold" style={{ color: 'var(--accent)' }}>
               <Camera className="h-5 w-5" />
-              Simulator Studio: Kamera, 1–4 Lampu &amp; Jalur Kabel Audio
+              Simulator Studio: Jenis Konten, Kamera, 1–4 Lampu &amp; Kabel Audio
             </h2>
             <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-              Geser <b>Kreator</b>, <b>Kamera</b>, atau <b>Lampu</b> di denah untuk simulasi cahaya &amp; kabel optimal ({format === 'short_9_16' ? 'Short 9:16' : 'YouTube 16:9'}).
+              Pilih jenis konten lalu geser <b>Kreator</b>, <b>Kamera</b>, atau <b>Lampu</b> di denah ({format === 'short_9_16' ? 'Short 9:16' : 'YouTube 16:9'}).
             </p>
           </div>
           <button
@@ -365,7 +442,7 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
 
         {/* Body */}
         <div className="grid grid-cols-1 gap-4 overflow-y-auto p-4 sm:p-5 lg:grid-cols-12">
-          {/* LEFT: Interactive Vector Studio Diagram */}
+          {/* LEFT: Interactive Vector Diagram */}
           <div className="flex flex-col gap-3 lg:col-span-7">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold">
@@ -378,20 +455,14 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
                 >
                   Skor: {metrics.score}/100
                 </span>
-                <span className="themed-sub rounded-full px-2.5 py-1">
-                  Kamera: {metrics.camDist.toFixed(2)}m
-                </span>
-                <span className="themed-sub rounded-full px-2.5 py-1">
-                  Latar: {metrics.bgDepth.toFixed(2)}m
-                </span>
-                <span className="themed-sub rounded-full px-2.5 py-1">
-                  Sudut Key: {metrics.keyAngleDeg}°
-                </span>
+                <span className="themed-sub rounded-full px-2.5 py-1">Kamera: {metrics.camDist.toFixed(2)}m</span>
+                <span className="themed-sub rounded-full px-2.5 py-1">Latar: {metrics.bgDepth.toFixed(2)}m</span>
+                <span className="themed-sub rounded-full px-2.5 py-1">Sudut Key: {metrics.keyAngleDeg}°</span>
               </div>
 
               <button
                 type="button"
-                onClick={handleAutoOptimize}
+                onClick={() => applyPresetPositions(scenario, roomSize)}
                 className="themed-btn-primary inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold shadow-sm"
               >
                 <Sparkles className="h-3.5 w-3.5" />
@@ -447,7 +518,6 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
                   strokeWidth={2.5}
                 />
 
-                {/* Grid */}
                 {[0.25, 0.5, 0.75].map((f) => (
                   <g key={f} opacity={0.22}>
                     <line x1={PAD + f * INNER_W} y1={PAD} x2={PAD + f * INNER_W} y2={PAD + INNER_H} stroke="var(--text-muted)" strokeDasharray="4 4" />
@@ -456,23 +526,17 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
                 ))}
 
                 <text x={SVG_W / 2} y={21} textAnchor="middle" fontSize="11" fontWeight="700" fill="var(--text-muted)">
-                  Dinding Latar Belakang ({room.w.toFixed(1)} m × {room.h.toFixed(1)} m)
+                  {scenarioInfo.label} ({room.w.toFixed(1)} m × {room.h.toFixed(1)} m)
                 </text>
                 <text x={SVG_W / 2} y={SVG_H - 10} textAnchor="middle" fontSize="10" fill="var(--text-muted)">
-                  Geser elemen di denah untuk mengetes posisi cahaya &amp; jarak terbaik
+                  Geser Kreator / Kamera / Lampu untuk melihat perubahan cahaya &amp; jarak
                 </text>
 
                 {/* Light Cones */}
-                {hasAccent && (
-                  <circle cx={accPx.x} cy={accPx.y} r={54} fill="url(#accentGlowGrad)" pointerEvents="none" />
-                )}
+                {hasAccent && <circle cx={accPx.x} cy={accPx.y} r={54} fill="url(#accentGlowGrad)" pointerEvents="none" />}
                 <polygon points={makeBeam(keyPx, cPx, 0.32)} fill="url(#keyBeamGrad)" pointerEvents="none" />
-                {hasFill && (
-                  <polygon points={makeBeam(fillPx, cPx, 0.28)} fill="url(#fillBeamGrad)" pointerEvents="none" />
-                )}
-                {hasRim && (
-                  <polygon points={makeBeam(rimPx, cPx, 0.24, 5)} fill="url(#rimBeamGrad)" pointerEvents="none" />
-                )}
+                {hasFill && <polygon points={makeBeam(fillPx, cPx, 0.28)} fill="url(#fillBeamGrad)" pointerEvents="none" />}
+                {hasRim && <polygon points={makeBeam(rimPx, cPx, 0.24, 5)} fill="url(#rimBeamGrad)" pointerEvents="none" />}
 
                 {/* Camera FOV Cone */}
                 <polygon
@@ -484,22 +548,34 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
                   pointerEvents="none"
                 />
 
-                {/* Distance Line Camera <-> Creator */}
-                <line
-                  x1={camPx.x}
-                  y1={camPx.y}
-                  x2={cPx.x}
-                  y2={cPx.y}
-                  stroke="var(--accent)"
-                  strokeWidth={1.6}
-                  strokeDasharray="5 4"
-                  pointerEvents="none"
-                />
+                {/* Distance Line */}
+                <line x1={camPx.x} y1={camPx.y} x2={cPx.x} y2={cPx.y} stroke="var(--accent)" strokeWidth={1.6} strokeDasharray="5 4" pointerEvents="none" />
                 <text x={(camPx.x + cPx.x) / 2 + 8} y={(camPx.y + cPx.y) / 2} fontSize="11" fontWeight="800" fill="var(--accent)">
                   {metrics.camDist.toFixed(2)}m
                 </text>
 
-                {/* Audio Cable Route (for wired mic setups) */}
+                {/* Scenario Prop: Table + Product OR Desk + Monitor */}
+                {scenario === 'product_review' && (
+                  <g transform={`translate(${propPx.x}, ${propPx.y}) rotate(${creatorFacingDeg})`} pointerEvents="none">
+                    <rect x={-26} y={-11} width={52} height={22} rx={5} fill="#cbd5e1" stroke="#475569" strokeWidth={1.8} />
+                    <rect x={-8} y={-6} width={16} height={12} rx={3} fill="#f59e0b" stroke="#ffffff" strokeWidth={1.2} />
+                    <text y={21} textAnchor="middle" fontSize="9" fontWeight="800" fill="var(--text-main)">
+                      Meja &amp; Produk
+                    </text>
+                  </g>
+                )}
+
+                {scenario === 'screen_tutorial' && (
+                  <g transform={`translate(${propPx.x}, ${propPx.y}) rotate(${creatorFacingDeg})`} pointerEvents="none">
+                    <rect x={-28} y={-11} width={56} height={22} rx={5} fill="#cbd5e1" stroke="#475569" strokeWidth={1.8} />
+                    <rect x={-16} y={-5} width={32} height={6} rx={2} fill="#0284c7" stroke="#ffffff" strokeWidth={1.2} />
+                    <text y={21} textAnchor="middle" fontSize="9" fontWeight="800" fill="var(--text-main)">
+                      Meja &amp; Monitor
+                    </text>
+                  </g>
+                )}
+
+                {/* Audio Cable */}
                 {audioSetup === 'lav_cable' && (
                   <path
                     d={`M ${micPx.x} ${micPx.y} Q ${cableCtrl.x} ${cableCtrl.y} ${camPx.x - 8} ${camPx.y}`}
@@ -521,7 +597,7 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
                   />
                 )}
 
-                {/* VECTOR: Mic Indicator */}
+                {/* Mic Indicator */}
                 <g transform={`translate(${micPx.x}, ${micPx.y})`} pointerEvents="none">
                   <circle r={8} fill="#ec4899" stroke="#ffffff" strokeWidth={1.5} />
                   <rect x={-2.2} y={-4} width={4.4} height={6} rx={2.2} fill="#ffffff" />
@@ -531,7 +607,7 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
                   </text>
                 </g>
 
-                {/* VECTOR DRAGGABLE: Warm Accent Light */}
+                {/* Accent Light */}
                 {hasAccent && (
                   <g
                     transform={`translate(${accPx.x}, ${accPx.y})`}
@@ -550,7 +626,7 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
                   </g>
                 )}
 
-                {/* VECTOR DRAGGABLE: Rim / Hair Light */}
+                {/* Rim Light */}
                 {hasRim && (
                   <g
                     transform={`translate(${rimPx.x}, ${rimPx.y})`}
@@ -571,7 +647,7 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
                   </g>
                 )}
 
-                {/* VECTOR DRAGGABLE: Fill Light */}
+                {/* Fill Light */}
                 {hasFill && (
                   <g
                     transform={`translate(${fillPx.x}, ${fillPx.y})`}
@@ -592,7 +668,7 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
                   </g>
                 )}
 
-                {/* VECTOR DRAGGABLE: Key Light / Window */}
+                {/* Key Light */}
                 <g
                   transform={`translate(${keyPx.x}, ${keyPx.y})`}
                   style={{ cursor: 'grab' }}
@@ -607,11 +683,11 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
                     <line x1={-11} y1={7} x2={11} y2={7} stroke="#fef9c3" strokeWidth={3} />
                   </g>
                   <text y={26} textAnchor="middle" fontSize="10" fontWeight="800" fill="var(--text-main)">
-                    {lightGear === 'window' ? 'Jendela' : 'Key Light'} ({metrics.keyAngleDeg}°)
+                    {lightGear === 'window' ? 'Jendela / Alam' : 'Key Light'} ({metrics.keyAngleDeg}°)
                   </text>
                 </g>
 
-                {/* VECTOR DRAGGABLE: Premium Minimalist Creator (Top-Down) */}
+                {/* Creator */}
                 <g
                   transform={`translate(${cPx.x}, ${cPx.y})`}
                   style={{ cursor: 'grab' }}
@@ -622,11 +698,8 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
                   }}
                 >
                   <g transform={`rotate(${creatorFacingDeg})`}>
-                    {/* Chair/Shoulders */}
                     <rect x={-21} y={-9} width={42} height={18} rx={9} fill="#0f766e" stroke="#ffffff" strokeWidth={2.2} />
-                    {/* Facing direction indicator */}
                     <polygon points="-5,-11 5,-11 0,-18" fill="#14b8a6" stroke="#ffffff" strokeWidth={1.2} />
-                    {/* Head */}
                     <circle cx={0} cy={-1} r={10.5} fill="#f8fafc" stroke="#0f766e" strokeWidth={2.2} />
                     <circle cx={0} cy={-1} r={7.5} fill="#1e293b" opacity={0.14} />
                   </g>
@@ -635,7 +708,7 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
                   </text>
                 </g>
 
-                {/* VECTOR DRAGGABLE: Premium Top-Down Camera */}
+                {/* Camera */}
                 <g
                   transform={`translate(${camPx.x}, ${camPx.y})`}
                   style={{ cursor: 'grab' }}
@@ -646,9 +719,7 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
                   }}
                 >
                   <g transform={`rotate(${deg(camToCreator) + 90})`}>
-                    {/* Lens barrel */}
                     <rect x={-6} y={-19} width={12} height={9} rx={2} fill="#334155" stroke="#ffffff" strokeWidth={1.5} />
-                    {/* Camera body */}
                     <rect x={-14} y={-11} width={28} height={18} rx={4} fill="#0f172a" stroke="var(--accent)" strokeWidth={2.2} />
                     <circle cx={8} cy={-5} r={2} fill="#10b981" />
                   </g>
@@ -691,8 +762,26 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
             </div>
           </div>
 
-          {/* RIGHT: Gear, 1-4 Lights, Audio Cable, Settings */}
+          {/* RIGHT: Scenario, Gear, 1-4 Lights, Audio Cable, Settings */}
           <div className="flex flex-col gap-3 lg:col-span-5">
+            {/* Scenario Selector */}
+            <div className="themed-sub space-y-2 rounded-2xl p-3.5">
+              <h3 className="flex items-center gap-1.5 text-xs font-extrabold uppercase" style={{ color: 'var(--gold)' }}>
+                <Clapperboard className="h-3.5 w-3.5" />
+                Jenis Konten / Skenario Syuting
+              </h3>
+              <select
+                value={scenario}
+                onChange={(e) => handleScenarioChange(e.target.value as ScenarioType)}
+                className="themed-card w-full rounded-lg px-2.5 py-2 text-xs font-bold outline-none"
+              >
+                <option value="talking_head">Talking Head (Bicara Depan Kamera)</option>
+                <option value="product_review">Review atau Demo Produk (Meja / Produk)</option>
+                <option value="screen_tutorial">Tutorial Layar / Edukasi (Monitor / Laptop)</option>
+                <option value="daily_vlog">Vlog / Aktivitas Harian (Dinamis)</option>
+              </select>
+            </div>
+
             <div className="themed-sub space-y-2.5 rounded-2xl p-3.5">
               <h3 className="flex items-center gap-1.5 text-xs font-extrabold uppercase" style={{ color: 'var(--accent)' }}>
                 <User className="h-3.5 w-3.5" />
@@ -770,7 +859,7 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
                     onChange={(e) => setLightGear(e.target.value as LightGear)}
                     className="themed-card w-full rounded-lg px-2.5 py-1.5 text-xs font-bold outline-none"
                   >
-                    <option value="window">1. Hanya Jendela Alami (Gratis)</option>
+                    <option value="window">1. Hanya Jendela / Cahaya Alami (Gratis)</option>
                     <option value="single">1 Lampu — Key Light (Softbox / Ring Light)</option>
                     <option value="dual">2 Lampu — Key Light + Warm Accent Latar</option>
                     <option value="three">3 Lampu — Key + Fill + Rim Light (Three-Point)</option>
@@ -806,7 +895,7 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
                   >
                     <option value={24}>24 fps (Sinematik)</option>
                     <option value={30}>30 fps (Standar YouTube/Reels)</option>
-                    <option value={60}>60 fps (Sangat Halus)</option>
+                    <option value={60}>60 fps (Sangat Halus / Vlog)</option>
                   </select>
                 </div>
               </div>
