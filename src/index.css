@@ -1,0 +1,118 @@
+@import "tailwindcss";
+
+@keyframes auroraFlow {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+/* 1. Aurora Hijau-Biru Cerah (Animasi Halus — Default) */
+:root,
+[data-theme="aurora-light"] {
+  --bg-animated: linear-gradient(125deg, #d4f3ea, #cdebfa, #bfe9e4, #d6f5f0, #c8e6fa);
+  --bg-size: 300% 300%;
+  --bg-anim: auroraFlow 18s ease infinite;
+  --surface: rgba(255, 255, 255, 0.88);
+  --surface-sub: rgba(240, 251, 250, 0.92);
+  --border-col: #b8dedb;
+  --text-main: #13313a;
+  --text-muted: #4b6e78;
+  --accent: #0d9488;
+  --accent-grad: linear-gradient(135deg, #0d9488, #0284c7);
+  --accent-text: #ffffff;
+  --accent-soft: rgba(13, 148, 136, 0.14);
+  --gold: #b45309;
+  --gold-soft: rgba(217, 119, 6, 0.13);
+}
+
+/* 2. Langit Pagi (Segar & Bersih) */
+[data-theme="sky"] {
+  --bg-animated: linear-gradient(180deg, #eaf3fb, #e2eef9);
+  --bg-size: 100% 100%;
+  --bg-anim: none;
+  --surface: #f9fcff;
+  --surface-sub: #eef5fc;
+  --border-col: #c7dcf0;
+  --text-main: #172b42;
+  --text-muted: #526d8a;
+  --accent: #2563eb;
+  --accent-grad: linear-gradient(135deg, #2563eb, #0ea5e9);
+  --accent-text: #ffffff;
+  --accent-soft: rgba(37, 99, 235, 0.12);
+  --gold: #b45309;
+  --gold-soft: rgba(217, 119, 6, 0.12);
+}
+
+/* 3. Aurora Laut Malam (Animasi Halus — Adem) */
+[data-theme="aurora-dark"] {
+  --bg-animated: linear-gradient(125deg, #0f2e36, #134252, #0e4d4a, #163b54, #0f383d);
+  --bg-size: 300% 300%;
+  --bg-anim: auroraFlow 20s ease infinite;
+  --surface: rgba(23, 56, 66, 0.9);
+  --surface-sub: rgba(15, 40, 48, 0.92);
+  --border-col: #265c6b;
+  --text-main: #e6f7f5;
+  --text-muted: #9ac5cc;
+  --accent: #10b981;
+  --accent-grad: linear-gradient(135deg, #10b981, #38bdf8);
+  --accent-text: #062126;
+  --accent-soft: rgba(16, 185, 129, 0.18);
+  --gold: #fbbf24;
+  --gold-soft: rgba(251, 191, 36, 0.16);
+}
+
+/* 4. Gelap Klasik */
+[data-theme="dark"] {
+  --bg-animated: linear-gradient(180deg, #121212, #0f172a);
+  --bg-size: 100% 100%;
+  --bg-anim: none;
+  --surface: #0f172a;
+  --surface-sub: #121212;
+  --border-col: #293548;
+  --text-main: #f1f5f9;
+  --text-muted: #94a3b8;
+  --accent: #10b981;
+  --accent-grad: linear-gradient(135deg, #10b981, #059669);
+  --accent-text: #042f2e;
+  --accent-soft: rgba(16, 185, 129, 0.16);
+  --gold: #D4AF37;
+  --gold-soft: rgba(212, 175, 55, 0.15);
+}
+
+@layer base {
+  body {
+    min-height: 100vh;
+    background: var(--bg-animated);
+    background-size: var(--bg-size);
+    animation: var(--bg-anim);
+    color: var(--text-main);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  }
+}
+
+.themed-card {
+  background: var(--surface);
+  border: 1px solid var(--border-col);
+  color: var(--text-main);
+  backdrop-filter: blur(10px);
+}
+
+.themed-sub {
+  background: var(--surface-sub);
+  border: 1px solid var(--border-col);
+  color: var(--text-main);
+}
+
+.themed-btn-primary {
+  background: var(--accent-grad);
+  color: var(--accent-text);
+}
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-col);
+  border-radius: 9999px;
+}
