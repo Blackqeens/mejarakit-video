@@ -115,12 +115,14 @@ export function App() {
     () =>
       scenes.filter((s) => {
         const sAssets = projectAssets.filter((a) => a.sceneIndex === s.index);
-        const hasVisual = sAssets.some((a) => a.kind === 'vid' || a.kind === 'img');
-        const hasVo = sAssets.some((a) => a.kind === 'vo');
+        const manual = activeProject.checklists[s.index];
+        const hasVisual =
+          sAssets.some((a) => a.kind === 'vid' || a.kind === 'img') || Boolean(manual?.visual);
+        const hasVo = sAssets.some((a) => a.kind === 'vo') || Boolean(manual?.vo);
         const hasAudio =
           sAssets.some((a) => a.kind === 'bgm' || a.kind === 'sfx') ||
           projectAssets.some((a) => a.sceneIndex === 0) ||
-          Boolean(activeProject.checklists[s.index]?.audio);
+          Boolean(manual?.audio);
         return hasVisual && hasVo && hasAudio;
       }).length,
     [scenes, projectAssets, activeProject.checklists],

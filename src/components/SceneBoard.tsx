@@ -55,12 +55,16 @@ export function SceneBoard({
     .filter((a) => a.sceneIndex === 0)
     .sort((a, b) => a.order - b.order);
 
-  // Auto-evaluate readiness from actual uploaded files
+  // Auto-evaluate readiness from uploaded files OR manual checklist
   const sceneReadiness = scenes.map((s) => {
     const sAssets = assets.filter((a) => a.sceneIndex === s.index);
-    const hasVisual = sAssets.some((a) => a.kind === 'vid' || a.kind === 'img');
-    const hasVo = sAssets.some((a) => a.kind === 'vo');
-    const hasAudio = sAssets.some((a) => a.kind === 'bgm' || a.kind === 'sfx') || globalBgms.length > 0;
+    const manual = checklists[s.index] ?? DEFAULT_CHECK;
+    const hasVisual = sAssets.some((a) => a.kind === 'vid' || a.kind === 'img') || manual.visual;
+    const hasVo = sAssets.some((a) => a.kind === 'vo') || manual.vo;
+    const hasAudio =
+      sAssets.some((a) => a.kind === 'bgm' || a.kind === 'sfx') ||
+      globalBgms.length > 0 ||
+      manual.audio;
     const missing: string[] = [];
     if (!hasVisual) missing.push('Visual');
     if (!hasVo) missing.push('VO');
@@ -300,8 +304,12 @@ export function SceneBoard({
               .sort((a, b) => a.order - b.order);
 
             const autoChecklist: SceneChecklist = {
-              visual: sceneAssets.some((a) => a.kind === 'vid' || a.kind === 'img'),
-              vo: sceneAssets.some((a) => a.kind === 'vo'),
+              visual:
+                sceneAssets.some((a) => a.kind === 'vid' || a.kind === 'img') ||
+                Boolean(checklists[scene.index]?.visual),
+              vo:
+                sceneAssets.some((a) => a.kind === 'vo') ||
+                Boolean(checklists[scene.index]?.vo),
               audio:
                 sceneAssets.some((a) => a.kind === 'bgm' || a.kind === 'sfx') ||
                 globalBgms.length > 0 ||
