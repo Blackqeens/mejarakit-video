@@ -56,6 +56,8 @@ interface ScenarioConfig {
   category: 'subject' | 'tabletop' | 'environment';
   idealCamMin: number;
   idealCamMax: number;
+  idealLightDist: string;
+  idealLightHeight: string;
   idealAngleMin: number;
   idealAngleMax: number;
   cameraHeight: string;
@@ -71,6 +73,8 @@ const SCENARIO_INFO: Record<ScenarioType, ScenarioConfig> = {
     category: 'subject',
     idealCamMin: 0.8,
     idealCamMax: 1.25,
+    idealLightDist: '1.0 – 1.5 m',
+    idealLightHeight: '1.5 – 1.7 m (di atas mata, miring 30°)',
     idealAngleMin: 30,
     idealAngleMax: 58,
     cameraHeight: 'Sejajar mata (Eye-Level)',
@@ -84,6 +88,8 @@ const SCENARIO_INFO: Record<ScenarioType, ScenarioConfig> = {
     category: 'subject',
     idealCamMin: 1.1,
     idealCamMax: 1.8,
+    idealLightDist: '1.2 – 1.8 m',
+    idealLightHeight: '1.7 – 2.0 m (tengah atas agar merata)',
     idealAngleMin: 15,
     idealAngleMax: 55,
     cameraHeight: 'Sejajar mata, Wide di tengah',
@@ -97,6 +103,8 @@ const SCENARIO_INFO: Record<ScenarioType, ScenarioConfig> = {
     category: 'subject',
     idealCamMin: 0.7,
     idealCamMax: 1.15,
+    idealLightDist: '0.8 – 1.3 m',
+    idealLightHeight: '1.4 – 1.6 m (sejajar/sedikit di atas lensa)',
     idealAngleMin: 0,
     idealAngleMax: 40,
     cameraHeight: 'Vertikal 9:16 sejajar mata',
@@ -110,6 +118,8 @@ const SCENARIO_INFO: Record<ScenarioType, ScenarioConfig> = {
     category: 'subject',
     idealCamMin: 1.8,
     idealCamMax: 2.6,
+    idealLightDist: '1.5 – 2.2 m',
+    idealLightHeight: '2.0 – 2.2 m (tinggi, mengarah melebar)',
     idealAngleMin: 25,
     idealAngleMax: 55,
     cameraHeight: 'Setinggi dada (Chest-Level)',
@@ -123,6 +133,8 @@ const SCENARIO_INFO: Record<ScenarioType, ScenarioConfig> = {
     category: 'tabletop',
     idealCamMin: 0.6,
     idealCamMax: 1.15,
+    idealLightDist: '0.7 – 1.2 m',
+    idealLightHeight: '45 – 70 cm di atas permukaan meja (45°)',
     idealAngleMin: 95,
     idealAngleMax: 145,
     cameraHeight: 'Miring 45° atau Overhead 90° di atas meja',
@@ -136,6 +148,8 @@ const SCENARIO_INFO: Record<ScenarioType, ScenarioConfig> = {
     category: 'tabletop',
     idealCamMin: 0.55,
     idealCamMax: 1.1,
+    idealLightDist: '0.6 – 1.1 m',
+    idealLightHeight: '40 – 65 cm di atas meja (Back-Side)',
     idealAngleMin: 100,
     idealAngleMax: 155,
     cameraHeight: 'Sejajar meja 0°–15° atau Flat-Lay 90°',
@@ -149,6 +163,8 @@ const SCENARIO_INFO: Record<ScenarioType, ScenarioConfig> = {
     category: 'tabletop',
     idealCamMin: 0.45,
     idealCamMax: 0.95,
+    idealLightDist: '0.6 – 1.0 m',
+    idealLightHeight: '25 – 45 cm (sejajar produk, Side 90°)',
     idealAngleMin: 75,
     idealAngleMax: 110,
     cameraHeight: 'Menempel permukaan meja, mendongak tipis',
@@ -162,6 +178,8 @@ const SCENARIO_INFO: Record<ScenarioType, ScenarioConfig> = {
     category: 'environment',
     idealCamMin: 0.55,
     idealCamMax: 1.0,
+    idealLightDist: '0.8 – 1.3 m',
+    idealLightHeight: '1.3 – 1.5 m (di samping monitor)',
     idealAngleMin: 30,
     idealAngleMax: 60,
     cameraHeight: 'Di sudut monitor (serong 30° dari wajah)',
@@ -175,6 +193,8 @@ const SCENARIO_INFO: Record<ScenarioType, ScenarioConfig> = {
     category: 'environment',
     idealCamMin: 0.9,
     idealCamMax: 1.8,
+    idealLightDist: '1.2 – 2.0 m',
+    idealLightHeight: '1.5 – 1.8 m (cahaya jendela / lampu meja)',
     idealAngleMin: 35,
     idealAngleMax: 120,
     cameraHeight: 'Di belakang bahu / sudut ruangan (Wide)',
@@ -188,6 +208,8 @@ const SCENARIO_INFO: Record<ScenarioType, ScenarioConfig> = {
     category: 'environment',
     idealCamMin: 0.5,
     idealCamMax: 0.85,
+    idealLightDist: '1.0 – 3.0 m (cahaya alami)',
+    idealLightHeight: 'Sejajar wajah / cahaya matahari 45°',
     idealAngleMin: 15,
     idealAngleMax: 55,
     cameraHeight: 'Jarak lengan / Gimbal (50–70 cm)',
@@ -383,6 +405,7 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
 
     const dxKey = (keyLight.x - creator.x) * room.w;
     const dyKey = (keyLight.y - creator.y) * room.h;
+    const keyDist = Math.hypot(dxKey, dyKey);
 
     const camAngle = Math.atan2(dyCam, dxCam);
     const keyAngle = Math.atan2(dyKey, dxKey);
@@ -453,7 +476,7 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
     }
 
     score = Math.max(15, Math.min(100, score));
-    return { camDist, bgDepth, keyAngleDeg, diffRad, score, tips };
+    return { camDist, keyDist, bgDepth, keyAngleDeg, diffRad, score, tips };
   }, [creator, camera, keyLight, room, audioSetup, audioInfo, scenario, scenarioInfo]);
 
   const handlePointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
@@ -707,10 +730,28 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
                   pointerEvents="none"
                 />
 
-                {/* Distance Line */}
-                <line x1={camPx.x} y1={camPx.y} x2={cPx.x} y2={cPx.y} stroke="var(--accent)" strokeWidth={1.6} strokeDasharray="5 4" pointerEvents="none" />
-                <text x={(camPx.x + cPx.x) / 2 + 8} y={(camPx.y + cPx.y) / 2} fontSize="11" fontWeight="800" fill="var(--accent)">
+                {/* Subtle Optimal Zone Ring around Creator */}
+                <circle
+                  cx={cPx.x}
+                  cy={cPx.y}
+                  r={Math.min(150, ((scenarioInfo.idealCamMin + scenarioInfo.idealCamMax) / 2 / room.w) * INNER_W)}
+                  fill="none"
+                  stroke="var(--accent)"
+                  strokeWidth={1}
+                  strokeDasharray="3 5"
+                  opacity={0.28}
+                  pointerEvents="none"
+                />
+
+                {/* Subtle Distance Lines (Camera & Key Light) */}
+                <line x1={camPx.x} y1={camPx.y} x2={cPx.x} y2={cPx.y} stroke="var(--accent)" strokeWidth={1.2} strokeDasharray="4 4" opacity={0.5} pointerEvents="none" />
+                <text x={(camPx.x + cPx.x) / 2 + 8} y={(camPx.y + cPx.y) / 2} fontSize="10" fontWeight="700" fill="var(--accent)" opacity={0.65}>
                   {metrics.camDist.toFixed(2)}m
+                </text>
+
+                <line x1={keyPx.x} y1={keyPx.y} x2={cPx.x} y2={cPx.y} stroke="#ca8a04" strokeWidth={1} strokeDasharray="3 4" opacity={0.35} pointerEvents="none" />
+                <text x={(keyPx.x + cPx.x) / 2 - 14} y={(keyPx.y + cPx.y) / 2 - 4} fontSize="9.5" fontWeight="700" fill="#ca8a04" opacity={0.6}>
+                  {metrics.keyDist.toFixed(2)}m
                 </text>
 
                 {/* Podcast Table */}
@@ -795,8 +836,8 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
                   <circle r={8} fill="#ec4899" stroke="#ffffff" strokeWidth={1.5} />
                   <rect x={-2.2} y={-4} width={4.4} height={6} rx={2.2} fill="#ffffff" />
                   <line x1={0} y1={2} x2={0} y2={5} stroke="#ffffff" strokeWidth={1.3} />
-                  <text x={12} y={3} fontSize="9.5" fontWeight="700" fill="#db2777">
-                    {audioSetup === 'wireless' ? 'Mic Wireless' : 'Mic + Kabel'}
+                  <text x={12} y={3} fontSize="9" fontWeight="700" fill="#db2777" opacity={0.75}>
+                    {audioSetup === 'wireless' ? 'Wireless' : 'Mic'} ({audioInfo.distance})
                   </text>
                 </g>
 
@@ -1132,12 +1173,26 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
             <div className="themed-sub space-y-2 rounded-2xl p-3.5 text-xs">
               <h3 className="flex items-center gap-1.5 font-extrabold uppercase" style={{ color: 'var(--gold)' }}>
                 <Lightbulb className="h-3.5 w-3.5" />
-                Setting Kamera Disarankan
+                Jarak, Tinggi &amp; Setting Optimal Disarankan
               </h3>
               <div className="space-y-1.5">
                 <div className="themed-card flex justify-between gap-2 rounded-lg px-2.5 py-1.5">
-                  <span style={{ color: 'var(--text-muted)' }}>Posisi Kamera</span>
-                  <strong className="text-right">{scenarioInfo.cameraHeight}</strong>
+                  <span style={{ color: 'var(--text-muted)' }}>Jarak &amp; Posisi Kamera</span>
+                  <strong className="text-right">
+                    {scenarioInfo.idealCamMin}–{scenarioInfo.idealCamMax} m • {scenarioInfo.cameraHeight}
+                  </strong>
+                </div>
+                <div className="themed-card flex justify-between gap-2 rounded-lg px-2.5 py-1.5">
+                  <span style={{ color: 'var(--text-muted)' }}>Jarak Lampu Optimal</span>
+                  <strong className="text-right">{scenarioInfo.idealLightDist}</strong>
+                </div>
+                <div className="themed-card flex justify-between gap-2 rounded-lg px-2.5 py-1.5">
+                  <span style={{ color: 'var(--text-muted)' }}>Tinggi Pencahayaan</span>
+                  <strong className="text-right">{scenarioInfo.idealLightHeight}</strong>
+                </div>
+                <div className="themed-card flex justify-between gap-2 rounded-lg px-2.5 py-1.5">
+                  <span style={{ color: 'var(--text-muted)' }}>Jarak Mikrofon</span>
+                  <strong className="text-right">{audioInfo.distance}</strong>
                 </div>
                 <div className="themed-card flex justify-between gap-2 rounded-lg px-2.5 py-1.5">
                   <span style={{ color: 'var(--text-muted)' }}>Shutter Speed (180°)</span>
