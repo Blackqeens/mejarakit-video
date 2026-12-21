@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import {
   Archive,
+  Camera,
   CheckCircle2,
   Cloud,
   Columns2,
@@ -35,6 +36,7 @@ interface HeaderProps {
   onFormatChange: (format: VideoFormat) => void;
   onExportBackup: () => void;
   onImportBackup: (rawJson: string) => void;
+  onOpenStudioGuide: () => void;
   onDownloadManifest: () => void;
   onExportZip: () => void;
 }
@@ -57,6 +59,7 @@ export function Header({
   onFormatChange,
   onExportBackup,
   onImportBackup,
+  onOpenStudioGuide,
   onDownloadManifest,
   onExportZip,
 }: HeaderProps) {
@@ -308,6 +311,16 @@ export function Header({
                 VO disiapkan terpisah
               </span>
             )}
+
+            <button
+              type="button"
+              onClick={onOpenStudioGuide}
+              className="themed-sub inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold transition hover:opacity-85"
+              title="Buka simulator interaktif tata letak kamera, lensa, dan pencahayaan ruangan"
+            >
+              <Camera className="h-3.5 w-3.5" style={{ color: 'var(--accent)' }} />
+              Setup Kamera &amp; Lampu
+            </button>
 
             <button
               type="button"

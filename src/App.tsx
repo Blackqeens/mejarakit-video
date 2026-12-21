@@ -15,6 +15,7 @@ import { FlowStepper, type WizardStep } from './components/FlowStepper';
 import { Header } from './components/Header';
 import { MoodMusicPanel } from './components/MoodMusicPanel';
 import { SceneBoard } from './components/SceneBoard';
+import { StudioLayoutModal } from './components/StudioLayoutModal';
 import { VoEnginePanel } from './components/VoEnginePanel';
 import {
   AUDIO_PRESETS,
@@ -81,6 +82,7 @@ export function App() {
   const [isExportingZip, setIsExportingZip] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [studioGuideOpen, setStudioGuideOpen] = useState(false);
   const enableLocalTts = import.meta.env.VITE_ENABLE_LOCAL_TTS === 'true';
   const ttsApiUrl = (import.meta.env.VITE_TTS_API_URL || '').trim();
 
@@ -569,6 +571,7 @@ export function App() {
         onFormatChange={(format: VideoFormat) => updateActiveProject({ format })}
         onExportBackup={handleExportBackup}
         onImportBackup={handleImportBackup}
+        onOpenStudioGuide={() => setStudioGuideOpen(true)}
         onDownloadManifest={handleDownloadManifest}
         onExportZip={handleExportZip}
       />
@@ -904,6 +907,12 @@ export function App() {
           </div>
         </main>
       )}
+
+      <StudioLayoutModal
+        open={studioGuideOpen}
+        format={activeProject.format}
+        onClose={() => setStudioGuideOpen(false)}
+      />
 
       {toast && (
         <div
