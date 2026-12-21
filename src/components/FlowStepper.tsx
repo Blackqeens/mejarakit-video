@@ -37,7 +37,7 @@ export function FlowStepper({
     {
       num: 3,
       title: 'Cari Klip & VO',
-      hint: 'Pexels, Pixabay, Edge-TTS',
+      hint: 'Pexels, Pixabay, VO',
       done: sceneAssetCount > 0,
     },
     {
@@ -49,22 +49,22 @@ export function FlowStepper({
     {
       num: 5,
       title: 'Ekspor ZIP',
-      hint: 'Siap masuk VN / DaVinci',
+      hint: 'Siap masuk editor',
       done: false,
     },
   ];
 
   return (
-    <div className="mx-auto max-w-[1680px] px-4 pt-3 sm:px-6">
-      <div className="themed-card flex flex-wrap items-center gap-1.5 rounded-2xl p-2.5 lg:flex-nowrap">
+    <div className="mx-auto max-w-[1680px] px-3 pt-2.5 sm:px-6">
+      <div className="themed-card flex flex-nowrap items-center gap-1.5 overflow-x-auto rounded-2xl p-2 sm:p-2.5">
         {steps.map((step, idx) => {
           const isActive = viewMode === 'wizard' && activeStep === step.num;
           return (
-            <div key={step.num} className="flex min-w-0 flex-1 items-center gap-1.5">
+            <div key={step.num} className="flex shrink-0 items-center gap-1.5 lg:min-w-0 lg:flex-1 lg:shrink">
               <button
                 type="button"
                 onClick={() => onSelectStep(step.num)}
-                className={`flex w-full min-w-[130px] items-center gap-2 rounded-xl px-3 py-2 text-left transition ${
+                className={`flex w-[142px] items-center gap-2 rounded-xl px-2.5 py-2 text-left transition lg:w-full ${
                   isActive
                     ? 'themed-btn-primary shadow-sm'
                     : 'themed-sub hover:brightness-95'
@@ -87,7 +87,7 @@ export function FlowStepper({
                 <div className="min-w-0">
                   <div className="truncate text-xs font-extrabold">{step.title}</div>
                   <div
-                    className="truncate text-[10.5px]"
+                    className="truncate text-[10px]"
                     style={{ opacity: isActive ? 0.9 : 0.72 }}
                   >
                     {step.hint}
@@ -97,7 +97,7 @@ export function FlowStepper({
 
               {idx < steps.length - 1 && (
                 <ChevronRight
-                  className="hidden h-4 w-4 shrink-0 opacity-50 lg:block"
+                  className="h-3.5 w-3.5 shrink-0 opacity-45"
                   aria-hidden="true"
                 />
               )}

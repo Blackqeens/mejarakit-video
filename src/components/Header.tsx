@@ -79,6 +79,7 @@ export function Header({
   const voMenuRef = useRef<HTMLDivElement | null>(null);
   const [themeOpen, setThemeOpen] = useState(false);
   const [voMenuOpen, setVoMenuOpen] = useState(false);
+  const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
   const enableLocalTts = import.meta.env.VITE_ENABLE_LOCAL_TTS === 'true';
 
   const activeThemeLabel =
@@ -122,8 +123,8 @@ export function Header({
   };
 
   return (
-    <header className="themed-card sticky top-0 z-30 border-x-0 border-t-0 shadow-sm">
-      <div className="mx-auto flex max-w-[1680px] flex-col gap-2 px-4 py-2.5 sm:px-6">
+    <header className="themed-card z-30 border-x-0 border-t-0 shadow-sm lg:sticky lg:top-0">
+      <div className="mx-auto flex max-w-[1680px] flex-col gap-2 px-3 py-2.5 sm:px-6">
         {/* Row 1: Brand | 3 Main Video-Prep Pillars | Icon-Only Theme Button */}
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           {/* Brand */}
@@ -149,7 +150,7 @@ export function Header({
                   {activeProject.format === 'short_9_16' ? '9:16' : '16:9'} • {durationText}
                 </span>
               </div>
-              <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+              <p className="hidden text-[11px] sm:block" style={{ color: 'var(--text-muted)' }}>
                 3 langkah inti: Setup Kamera &amp; Lampu • Build Video • Build VO
               </p>
             </div>
@@ -318,9 +319,31 @@ export function Header({
           </div>
         </div>
 
+        {/* Mobile Toggle Bar for Project & Export */}
+        <div className="flex items-center justify-between gap-2 border-t pt-2 sm:hidden" style={{ borderColor: 'var(--border-col)' }}>
+          <button
+            type="button"
+            onClick={() => setMobileToolsOpen((v) => !v)}
+            className="themed-sub inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold"
+          >
+            <span>Proyek: {activeProject.name.slice(0, 18)}{activeProject.name.length > 18 ? '…' : ''}</span>
+            <ChevronDown className={`h-3.5 w-3.5 transition ${mobileToolsOpen ? 'rotate-180' : ''}`} />
+          </button>
+
+          <button
+            type="button"
+            onClick={onExportZip}
+            disabled={sceneCount === 0 || isExportingZip}
+            className="themed-btn-primary inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-bold shadow-sm disabled:opacity-45"
+          >
+            {isExportingZip ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Archive className="h-3.5 w-3.5" />}
+            <span>Ekspor ZIP</span>
+          </button>
+        </div>
+
         {/* Row 2: Project Bar + Format (9:16/16:9) + Target Durasi Video + Export */}
         <div
-          className="flex flex-wrap items-center justify-between gap-2 border-t pt-2"
+          className={`${mobileToolsOpen ? 'flex' : 'hidden'} flex-wrap items-center justify-between gap-2 border-t pt-2 sm:flex`}
           style={{ borderColor: 'var(--border-col)' }}
         >
           <div className="flex flex-wrap items-center gap-2">
