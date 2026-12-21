@@ -4,6 +4,7 @@ import {
   Camera,
   CheckCircle2,
   Lightbulb,
+  Mic,
   Sparkles,
   User,
   X,
@@ -19,14 +20,15 @@ interface StudioLayoutModalProps {
 type CameraType = 'phone' | 'webcam' | 'apsc' | 'fullframe';
 type LensType = 'wide' | 'normal' | 'portrait';
 type ApertureType = 'f18' | 'f28' | 'f35';
-type LightGear = 'window' | 'single' | 'dual';
+type LightGear = 'window' | 'single' | 'dual' | 'three' | 'four';
+type AudioSetup = 'lav_cable' | 'shotgun_cam' | 'usb_desk' | 'wireless';
 type RoomSize = 'small' | 'medium' | 'large';
 type FpsOption = 24 | 30 | 60;
-type DragTarget = 'creator' | 'camera' | 'keyLight' | 'accentLight';
+type DragTarget = 'creator' | 'camera' | 'keyLight' | 'fillLight' | 'rimLight' | 'accentLight';
 
 interface Point {
-  x: number; // normalized 0..1 inside room
-  y: number; // normalized 0..1 inside room
+  x: number;
+  y: number;
 }
 
 const ROOM_DIMS: Record<RoomSize, { label: string; w: number; h: number }> = {
@@ -41,8 +43,38 @@ const LENS_INFO: Record<LensType, { label: string; minDist: number; maxDist: num
   portrait: { label: 'Portrait (50mm / HP 2x)', minDist: 1.2, maxDist: 2.2, fovDeg: 34 },
 };
 
-const SVG_W = 460;
-const SVG_H = 420;
+const AUDIO_INFO: Record<
+  AudioSetup,
+  { label: string; cableTip: string; distance: string }
+> = {
+  lav_cable: {
+    label: 'Mic Kabel Clip-On (3.5mm / Type-C)',
+    cableTip:
+      'Jalur kabel 1.5–2m lewat bawah baju & lantai menuju kamera/HP. Sisakan sedikit lengkungan agar tidak ketarik saat menoleh, dan jauhkan dari kabel listrik AC.',
+    distance: '15 cm di dada',
+  },
+  shotgun_cam: {
+    label: 'Shotgun Mic di Kamera (Kabel TRS)',
+    cableTip:
+      'Kabel TRS pendek langsung ke port mic kamera/HP (pakai adapter TRRS jika HP). Pastikan kamera ≤ 1.2m agar suara tidak bergema.',
+    distance: 'Sesuai jarak kamera',
+  },
+  usb_desk: {
+    label: 'Mic USB / Podcast di Meja (Boom Arm)',
+    cableTip:
+      'Kabel USB mengarah ke laptop/rekam terpisah. Arahkan ujung mic miring 45° dari mulut (15–20 cm) tepat di luar batas bawah frame.',
+    distance: '15–20 cm dari mulut',
+  },
+  wireless: {
+    label: 'Mic Wireless (Clip-On Tanpa Kabel Panjang)',
+    cableTip:
+      'Receiver menempel di kamera lewat kabel TRS pendek; transmitter di kerah kreator. Bebas bergerak tanpa risiko kabel tersangkut.',
+    distance: '15 cm di kerah',
+  },
+};
+
+const SVG_W = 480;
+const SVG_H = 430;
 const PAD = 34;
 const INNER_W = SVG_W - PAD * 2;
 const INNER_H = SVG_H - PAD * 2;
@@ -53,29 +85,35 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [dragging, setDragging] = useState<DragTarget | null>(null);
 
-  // Gear & room settings
   const [cameraType, setCameraType] = useState<CameraType>('phone');
   const [lensType, setLensType] = useState<LensType>('wide');
   const [aperture, setAperture] = useState<ApertureType>('f35');
-  const [lightGear, setLightGear] = useState<LightGear>('dual');
+  const [lightGear, setLightGear] = useState<LightGear>('three');
+  const [audioSetup, setAudioSetup] = useState<AudioSetup>('lav_cable');
   const [roomSize, setRoomSize] = useState<RoomSize>('medium');
   const [fps, setFps] = useState<FpsOption>(30);
 
   // Draggable normalized positions (0..1)
-  const [creator, setCreator] = useState<Point>({ x: 0.52, y: 0.45 });
-  const [camera, setCamera] = useState<Point>({ x: 0.52, y: 0.78 });
-  const [keyLight, setKeyLight] = useState<Point>({ x: 0.24, y: 0.68 });
-  const [accentLight, setAccentLight] = useState<Point>({ x: 0.82, y: 0.16 });
+  const [creator, setCreator] = useState<Point>({ x: 0.52, y: 0.48 });
+  const [camera, setCamera] = useState<Point>({ x: 0.52, y: 0.80 });
+  const [keyLight, setKeyLight] = useState<Point>({ x: 0.22, y: 0.70 });
+  const [fillLight, setFillLight] = useState<Point>({ x: 0.82, y: 0.68 });
+  const [rimLight, setRimLight] = useState<Point>({ x: 0.22, y: 0.22 });
+  const [accentLight, setAccentLight] = useState<Point>({ x: 0.82, y: 0.18 });
 
   const room = ROOM_DIMS[roomSize];
   const lens = LENS_INFO[lensType];
+  const audioInfo = AUDIO_INFO[audioSetup];
+
+  const hasFill = lightGear === 'three' || lightGear === 'four';
+  const hasRim = lightGear === 'three' || lightGear === 'four';
+  const hasAccent = lightGear === 'dual' || lightGear === 'four';
 
   const toPx = (p: Point) => ({
     x: PAD + p.x * INNER_W,
     y: PAD + p.y * INNER_H,
   });
 
-  // Real-time geometry calculations (in meters & degrees)
   const metrics = useMemo(() => {
     const dxCam = (camera.x - creator.x) * room.w;
     const dyCam = (camera.y - creator.y) * room.h;
@@ -83,9 +121,7 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
 
     const dxKey = (keyLight.x - creator.x) * room.w;
     const dyKey = (keyLight.y - creator.y) * room.h;
-    const keyDist = Math.hypot(dxKey, dyKey);
 
-    // Angle between (Creator -> Camera) and (Creator -> KeyLight)
     const camAngle = Math.atan2(dyCam, dxCam);
     const keyAngle = Math.atan2(dyKey, dxKey);
     let diffRad = keyAngle - camAngle;
@@ -94,7 +130,7 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
     const keyAngleDeg = Math.round(Math.abs((diffRad * 180) / Math.PI));
     const keySide: 'kiri' | 'kanan' = diffRad >= 0 ? 'kiri' : 'kanan';
 
-    // Background depth: distance behind creator along the Camera -> Creator ray until hitting a wall
+    // Background depth
     const backDirX = -dxCam / (camDist || 1);
     const backDirY = -dyCam / (camDist || 1);
     const cxM = creator.x * room.w;
@@ -106,37 +142,34 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
     if (backDirY < -0.001) bgDepth = Math.min(bgDepth, (0 - cyM) / backDirY);
     if (!Number.isFinite(bgDepth) || bgDepth > 10) bgDepth = 0;
 
-    // Scoring & feedback
     let score = 100;
     const tips: { ok: boolean; text: string }[] = [];
 
-    // 1. Key Light Angle (ideal 30°–55°)
     if (keyAngleDeg >= 30 && keyAngleDeg <= 58) {
       tips.push({
         ok: true,
-        text: `Sudut Key Light ${keyAngleDeg}° (${keySide}) — Pencahayaan Rembrandt/45° sangat bagus & berdimensi!`,
+        text: `Key Light ${keyAngleDeg}° (${keySide}) — Pencahayaan 45° ideal & wajah berdimensi.`,
       });
     } else if (keyAngleDeg < 30) {
       score -= 15;
       tips.push({
         ok: false,
-        text: `Sudut Key Light ${keyAngleDeg}° terlalu lurus dari depan (wajah terlihat datar/flat). Geser lampu ke samping 35°–50°.`,
+        text: `Key Light ${keyAngleDeg}° terlalu lurus dari depan (wajah datar). Geser ke samping 35°–50°.`,
       });
     } else if (keyAngleDeg <= 95) {
       score -= 12;
       tips.push({
         ok: false,
-        text: `Sudut Key Light ${keyAngleDeg}° agak terlalu menyamping (bayangan separuh wajah cukup keras). Geser sedikit ke arah kamera.`,
+        text: `Key Light ${keyAngleDeg}° terlalu menyamping (bayangan keras). Geser sedikit ke arah kamera.`,
       });
     } else {
       score -= 35;
       tips.push({
         ok: false,
-        text: `Sudut Key Light ${keyAngleDeg}° berada di belakang subjek (Backlight)! Wajah akan gelap — pindahkan lampu ke depan-samping 45°.`,
+        text: `Key Light ${keyAngleDeg}° ada di belakang (Backlight)! Pindahkan ke depan-samping 45°.`,
       });
     }
 
-    // 2. Camera Distance vs Lens
     const cropFactor = cameraType === 'apsc' ? 1.25 : 1.0;
     const idealMin = Number((lens.minDist * cropFactor).toFixed(2));
     const idealMax = Number((lens.maxDist * cropFactor).toFixed(2));
@@ -144,81 +177,73 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
     if (camDist >= idealMin && camDist <= idealMax) {
       tips.push({
         ok: true,
-        text: `Jarak kamera ${camDist.toFixed(2)} m sangat ideal untuk ${lens.label}.`,
+        text: `Jarak kamera ${camDist.toFixed(2)} m pas untuk ${lens.label}.`,
       });
     } else if (camDist < idealMin) {
       score -= 20;
       tips.push({
         ok: false,
-        text: `Kamera terlalu dekat (${camDist.toFixed(2)} m). Untuk ${lens.label}, mundurkan ke minimal ${idealMin} m agar proporsi wajah natural.`,
+        text: `Kamera terlalu dekat (${camDist.toFixed(2)} m). Mundurkan ke minimal ${idealMin} m.`,
       });
     } else {
       score -= 10;
       tips.push({
         ok: false,
-        text: `Kamera agak jauh (${camDist.toFixed(2)} m). Dekatkan ke ${idealMin}–${idealMax} m agar subjek lebih dominan di frame.`,
+        text: `Kamera agak jauh (${camDist.toFixed(2)} m). Dekatkan ke ${idealMin}–${idealMax} m.`,
       });
     }
 
-    // 3. Background Depth (ideal >= 1.3m)
     if (bgDepth >= 1.4) {
       tips.push({
         ok: true,
-        text: `Jarak latar belakang ${bgDepth.toFixed(2)} m — Ruang terasa dalam & latar mudah blur!`,
+        text: `Jarak latar ${bgDepth.toFixed(2)} m — Ruang terasa dalam & latar rapi.`,
       });
     } else if (bgDepth >= 0.9) {
       score -= 8;
       tips.push({
         ok: false,
-        text: `Jarak latar ${bgDepth.toFixed(2)} m cukup dekat. Geser kreator sedikit maju atau arahkan kamera diagonal ke sudut ruangan.`,
+        text: `Jarak latar ${bgDepth.toFixed(2)} m cukup dekat. Geser kreator maju sedikit.`,
       });
     } else {
       score -= 22;
       tips.push({
         ok: false,
-        text: `Terlalu mepet dinding belakang (${bgDepth.toFixed(2)} m)! Bayangan akan jatuh ke tembok. Coba tombol "Posisi Terbaik Otomatis".`,
+        text: `Terlalu mepet dinding belakang (${bgDepth.toFixed(2)} m)! Gunakan tombol "Posisi Terbaik Otomatis".`,
       });
     }
 
-    // 4. Accent light tip
-    if (lightGear === 'dual') {
+    if (audioSetup === 'shotgun_cam' && camDist > 1.35) {
+      score -= 10;
       tips.push({
-        ok: true,
-        text: 'Warm Accent Light aktif di latar belakang — memberi pemisahan warna hangat vs wajah.',
+        ok: false,
+        text: `Mic di kamera berjarak ${camDist.toFixed(2)} m terlalu jauh (suara menggema). Dekatkan kamera ≤ 1.2 m atau pakai Mic Kabel/Wireless.`,
       });
-    } else if (lightGear === 'window') {
+    } else {
       tips.push({
         ok: true,
-        text: 'Mode Jendela Alami: pastikan tirai tipis (sheer) dipakai agar cahaya matahari lembut seperti softbox.',
+        text: `Audio (${audioInfo.distance}): ${audioInfo.cableTip}`,
       });
     }
 
     score = Math.max(15, Math.min(100, score));
-
-    return {
-      camDist,
-      keyDist,
-      bgDepth,
-      keyAngleDeg,
-      diffRad,
-      camAngle,
-      score,
-      tips,
-    };
-  }, [creator, camera, keyLight, room, lens, cameraType, lightGear]);
+    return { camDist, bgDepth, keyAngleDeg, diffRad, score, tips };
+  }, [creator, camera, keyLight, room, lens, cameraType, audioSetup, audioInfo]);
 
   const handleAutoOptimize = () => {
     if (roomSize === 'small') {
-      // Diagonal corner setup maximizes background depth in tight rooms!
       setCreator({ x: 0.56, y: 0.56 });
       setCamera({ x: 0.82, y: 0.84 });
       setKeyLight({ x: 0.34, y: 0.84 });
-      setAccentLight({ x: 0.18, y: 0.18 });
+      setFillLight({ x: 0.86, y: 0.50 });
+      setRimLight({ x: 0.24, y: 0.30 });
+      setAccentLight({ x: 0.16, y: 0.16 });
     } else {
       setCreator({ x: 0.52, y: 0.48 });
       setCamera({ x: 0.52, y: 0.82 });
-      setKeyLight({ x: 0.24, y: 0.72 });
-      setAccentLight({ x: 0.82, y: 0.16 });
+      setKeyLight({ x: 0.22, y: 0.72 });
+      setFillLight({ x: 0.82, y: 0.70 });
+      setRimLight({ x: 0.22, y: 0.20 });
+      setAccentLight({ x: 0.82, y: 0.18 });
     }
   };
 
@@ -233,6 +258,8 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
     if (dragging === 'creator') setCreator({ x: nx, y: ny });
     if (dragging === 'camera') setCamera({ x: nx, y: ny });
     if (dragging === 'keyLight') setKeyLight({ x: nx, y: ny });
+    if (dragging === 'fillLight') setFillLight({ x: nx, y: ny });
+    if (dragging === 'rimLight') setRimLight({ x: nx, y: ny });
     if (dragging === 'accentLight') setAccentLight({ x: nx, y: ny });
   };
 
@@ -241,52 +268,64 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
   const cPx = toPx(creator);
   const camPx = toPx(camera);
   const keyPx = toPx(keyLight);
+  const fillPx = toPx(fillLight);
+  const rimPx = toPx(rimLight);
   const accPx = toPx(accentLight);
 
-  // Camera FOV triangle points (aimed at creator)
+  const deg = (rad: number) => (rad * 180) / Math.PI;
+  const camToCreator = Math.atan2(cPx.y - camPx.y, cPx.x - camPx.x);
+  const creatorFacingDeg = deg(Math.atan2(camPx.y - cPx.y, camPx.x - cPx.x)) + 90;
+  const keyAngleToCreator = deg(Math.atan2(cPx.y - keyPx.y, cPx.x - keyPx.x)) + 90;
+  const fillAngleToCreator = deg(Math.atan2(cPx.y - fillPx.y, cPx.x - fillPx.x)) + 90;
+  const rimAngleToCreator = deg(Math.atan2(cPx.y - rimPx.y, cPx.x - rimPx.x)) + 90;
+
+  // Camera FOV cone
   const fovHalfRad = ((lens.fovDeg / 2) * Math.PI) / 180;
-  const camToCreatorAngle = Math.atan2(cPx.y - camPx.y, cPx.x - camPx.x);
-  const fovLen = 110;
+  const fovLen = 115;
   const fovLeft = {
-    x: camPx.x + Math.cos(camToCreatorAngle - fovHalfRad) * fovLen,
-    y: camPx.y + Math.sin(camToCreatorAngle - fovHalfRad) * fovLen,
+    x: camPx.x + Math.cos(camToCreator - fovHalfRad) * fovLen,
+    y: camPx.y + Math.sin(camToCreator - fovHalfRad) * fovLen,
   };
   const fovRight = {
-    x: camPx.x + Math.cos(camToCreatorAngle + fovHalfRad) * fovLen,
-    y: camPx.y + Math.sin(camToCreatorAngle + fovHalfRad) * fovLen,
+    x: camPx.x + Math.cos(camToCreator + fovHalfRad) * fovLen,
+    y: camPx.y + Math.sin(camToCreator + fovHalfRad) * fovLen,
   };
 
-  // Key Light beam triangle aimed at creator
-  const keyToCreatorAngle = Math.atan2(cPx.y - keyPx.y, cPx.x - keyPx.x);
-  const beamSpread = 0.34;
-  const beamLen = Math.max(90, Math.hypot(cPx.x - keyPx.x, cPx.y - keyPx.y) + 25);
-  const beamL = {
-    x: keyPx.x + Math.cos(keyToCreatorAngle - beamSpread) * beamLen,
-    y: keyPx.y + Math.sin(keyToCreatorAngle - beamSpread) * beamLen,
-  };
-  const beamR = {
-    x: keyPx.x + Math.cos(keyToCreatorAngle + beamSpread) * beamLen,
-    y: keyPx.y + Math.sin(keyToCreatorAngle + beamSpread) * beamLen,
+  // Helper to render directional light beam cone
+  const makeBeam = (src: Point, dst: Point, spread: number, extraLen = 20) => {
+    const ang = Math.atan2(dst.y - src.y, dst.x - src.x);
+    const len = Math.max(80, Math.hypot(dst.x - src.x, dst.y - src.y) + extraLen);
+    return `${src.x},${src.y} ${src.x + Math.cos(ang - spread) * len},${src.y + Math.sin(ang - spread) * len} ${src.x + Math.cos(ang + spread) * len},${src.y + Math.sin(ang + spread) * len}`;
   };
 
-  // Recommended camera settings
+  // Mic & Audio Cable path
+  const micPx =
+    audioSetup === 'shotgun_cam'
+      ? { x: camPx.x + 14, y: camPx.y - 14 }
+      : audioSetup === 'usb_desk'
+        ? { x: cPx.x + 24, y: cPx.y + 24 }
+        : { x: cPx.x - 14, y: cPx.y + 18 };
+  const cableCtrl = {
+    x: Math.min(cPx.x, camPx.x) - 36,
+    y: (micPx.y + camPx.y) / 2 + 16,
+  };
+
   const shutter = fps === 24 ? '1/50s' : fps === 30 ? '1/60s' : '1/120s';
   const recAperture =
     cameraType === 'phone' || cameraType === 'webcam'
-      ? 'Otomatis (kunci AE/AF di wajah)'
+      ? 'Otomatis (AE/AF Lock di wajah)'
       : aperture === 'f18'
-        ? 'f/2.0 – f/2.8 (wajah tajam, latar bokeh halus)'
+        ? 'f/2.0 – f/2.8 (tajam + bokeh)'
         : aperture === 'f28'
-          ? 'f/2.8 (buka maksimal agar terang)'
-          : 'f/3.5 – f/4.0 + jauhkan latar ≥ 1.5 m';
+          ? 'f/2.8 (maksimal terang)'
+          : 'f/3.5 – f/4.0 + latar ≥ 1.5 m';
   const recWb =
     lightGear === 'window'
-      ? '5500K – 5600K (Daylight / Jendela)'
-      : lightGear === 'dual'
-        ? '5200K (Key Light) + 3200K (Warm Accent)'
-        : '4500K – 5200K (Kunci manual, hindari Auto WB)';
+      ? '5500K – 5600K (Daylight)'
+      : hasAccent
+        ? '5200K (Key) + 3200K (Accent)'
+        : '4500K – 5200K (Manual WB)';
 
-  // Face lighting preview gradient offset based on key light angle
   const faceLightX = 50 - Math.sin(metrics.diffRad) * 38;
   const faceLightY = 50 - Math.cos(metrics.diffRad) * 28;
   const isBacklit = metrics.keyAngleDeg > 105;
@@ -297,21 +336,21 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
       onClick={onClose}
     >
       <div
-        className="themed-card flex max-h-[92vh] w-full max-w-[1160px] flex-col overflow-hidden rounded-2xl shadow-2xl"
+        className="themed-card flex max-h-[92vh] w-full max-w-[1200px] flex-col overflow-hidden rounded-2xl shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Modal Header */}
+        {/* Header */}
         <div
-          className="flex flex-wrap items-center justify-between gap-2 border-b px-5 py-3.5"
+          className="flex flex-wrap items-center justify-between gap-2 border-b px-5 py-3"
           style={{ borderColor: 'var(--border-col)' }}
         >
           <div>
             <h2 className="flex items-center gap-2 text-base font-extrabold" style={{ color: 'var(--accent)' }}>
               <Camera className="h-5 w-5" />
-              Simulator Tata Letak Kamera &amp; Pencahayaan (Interaktif)
+              Simulator Studio: Kamera, 1–4 Lampu &amp; Jalur Kabel Audio
             </h2>
             <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-              Geser <b>Kreator</b>, <b>Kamera</b>, atau <b>Lampu</b> di denah untuk menemukan posisi cahaya terbaik sesuai ruangan &amp; alat Anda ({format === 'short_9_16' ? 'Short 9:16' : 'YouTube 16:9'}).
+              Geser <b>Kreator</b>, <b>Kamera</b>, atau <b>Lampu</b> di denah untuk simulasi cahaya &amp; kabel optimal ({format === 'short_9_16' ? 'Short 9:16' : 'YouTube 16:9'}).
             </p>
           </div>
           <button
@@ -324,12 +363,12 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
           </button>
         </div>
 
-        {/* Body: 2 Columns */}
+        {/* Body */}
         <div className="grid grid-cols-1 gap-4 overflow-y-auto p-4 sm:p-5 lg:grid-cols-12">
-          {/* LEFT: Interactive Drag-and-Drop Room Diagram */}
+          {/* LEFT: Interactive Vector Studio Diagram */}
           <div className="flex flex-col gap-3 lg:col-span-7">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
+              <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold">
                 <span
                   className="rounded-full px-3 py-1"
                   style={{
@@ -337,7 +376,7 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
                     color: metrics.score >= 80 ? 'var(--accent)' : 'var(--gold)',
                   }}
                 >
-                  Skor Setup: {metrics.score}/100
+                  Skor: {metrics.score}/100
                 </span>
                 <span className="themed-sub rounded-full px-2.5 py-1">
                   Kamera: {metrics.camDist.toFixed(2)}m
@@ -346,7 +385,7 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
                   Latar: {metrics.bgDepth.toFixed(2)}m
                 </span>
                 <span className="themed-sub rounded-full px-2.5 py-1">
-                  Sudut Cahaya: {metrics.keyAngleDeg}°
+                  Sudut Key: {metrics.keyAngleDeg}°
                 </span>
               </div>
 
@@ -360,7 +399,6 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
               </button>
             </div>
 
-            {/* Interactive SVG Room */}
             <div className="themed-sub relative overflow-hidden rounded-2xl p-2">
               <svg
                 ref={svgRef}
@@ -372,11 +410,19 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
               >
                 <defs>
                   <radialGradient id="keyBeamGrad" cx="50%" cy="50%" r="50%">
-                    <stop offset="0%" stopColor="#fde68a" stopOpacity="0.42" />
-                    <stop offset="100%" stopColor="#fde68a" stopOpacity="0.03" />
+                    <stop offset="0%" stopColor="#fde047" stopOpacity="0.38" />
+                    <stop offset="100%" stopColor="#fde047" stopOpacity="0.02" />
+                  </radialGradient>
+                  <radialGradient id="fillBeamGrad" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stopColor="#7dd3fc" stopOpacity="0.32" />
+                    <stop offset="100%" stopColor="#7dd3fc" stopOpacity="0.02" />
+                  </radialGradient>
+                  <radialGradient id="rimBeamGrad" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stopColor="#c4b5fd" stopOpacity="0.34" />
+                    <stop offset="100%" stopColor="#c4b5fd" stopOpacity="0.02" />
                   </radialGradient>
                   <radialGradient id="accentGlowGrad" cx="50%" cy="50%" r="50%">
-                    <stop offset="0%" stopColor="#f59e0b" stopOpacity="0.45" />
+                    <stop offset="0%" stopColor="#f59e0b" stopOpacity="0.48" />
                     <stop offset="100%" stopColor="#f59e0b" stopOpacity="0" />
                   </radialGradient>
                   <radialGradient id="facePreviewGrad" cx={`${faceLightX}%`} cy={`${faceLightY}%`} r="65%">
@@ -384,6 +430,9 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
                     <stop offset="65%" stopColor={isBacklit ? '#334155' : '#d6a47c'} />
                     <stop offset="100%" stopColor="#1e293b" />
                   </radialGradient>
+                  <filter id="softShadow" x="-30%" y="-30%" width="160%" height="160%">
+                    <feDropShadow dx="0" dy="2" stdDeviation="2.5" floodColor="#0f172a" floodOpacity="0.28" />
+                  </filter>
                 </defs>
 
                 {/* Room Floor */}
@@ -392,166 +441,223 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
                   y={PAD}
                   width={INNER_W}
                   height={INNER_H}
-                  rx={12}
-                  fill="rgba(148,163,184,0.10)"
+                  rx={14}
+                  fill="rgba(148,163,184,0.09)"
                   stroke="var(--border-col)"
-                  strokeWidth={3}
+                  strokeWidth={2.5}
                 />
 
-                {/* Grid Lines */}
+                {/* Grid */}
                 {[0.25, 0.5, 0.75].map((f) => (
-                  <g key={f} opacity={0.25}>
-                    <line
-                      x1={PAD + f * INNER_W}
-                      y1={PAD}
-                      x2={PAD + f * INNER_W}
-                      y2={PAD + INNER_H}
-                      stroke="var(--text-muted)"
-                      strokeDasharray="4 4"
-                    />
-                    <line
-                      x1={PAD}
-                      y1={PAD + f * INNER_H}
-                      x2={PAD + INNER_W}
-                      y2={PAD + f * INNER_H}
-                      stroke="var(--text-muted)"
-                      strokeDasharray="4 4"
-                    />
+                  <g key={f} opacity={0.22}>
+                    <line x1={PAD + f * INNER_W} y1={PAD} x2={PAD + f * INNER_W} y2={PAD + INNER_H} stroke="var(--text-muted)" strokeDasharray="4 4" />
+                    <line x1={PAD} y1={PAD + f * INNER_H} x2={PAD + INNER_W} y2={PAD + f * INNER_H} stroke="var(--text-muted)" strokeDasharray="4 4" />
                   </g>
                 ))}
 
-                {/* Room Dimension Labels */}
-                <text x={SVG_W / 2} y={20} textAnchor="middle" fontSize="11" fontWeight="700" fill="var(--text-muted)">
-                  Dinding Latar Belakang ({room.w.toFixed(1)} m)
+                <text x={SVG_W / 2} y={21} textAnchor="middle" fontSize="11" fontWeight="700" fill="var(--text-muted)">
+                  Dinding Latar Belakang ({room.w.toFixed(1)} m × {room.h.toFixed(1)} m)
                 </text>
-                <text x={SVG_W / 2} y={SVG_H - 10} textAnchor="middle" fontSize="10.5" fill="var(--text-muted)">
-                  Tarik ikon Kreator / Kamera / Lampu untuk menggeser posisi
+                <text x={SVG_W / 2} y={SVG_H - 10} textAnchor="middle" fontSize="10" fill="var(--text-muted)">
+                  Geser elemen di denah untuk mengetes posisi cahaya &amp; jarak terbaik
                 </text>
 
-                {/* Warm Accent Glow */}
-                {lightGear === 'dual' && (
-                  <circle cx={accPx.x} cy={accPx.y} r={58} fill="url(#accentGlowGrad)" pointerEvents="none" />
+                {/* Light Cones */}
+                {hasAccent && (
+                  <circle cx={accPx.x} cy={accPx.y} r={54} fill="url(#accentGlowGrad)" pointerEvents="none" />
                 )}
-
-                {/* Key Light Beam */}
-                <polygon
-                  points={`${keyPx.x},${keyPx.y} ${beamL.x},${beamL.y} ${beamR.x},${beamR.y}`}
-                  fill="url(#keyBeamGrad)"
-                  pointerEvents="none"
-                />
+                <polygon points={makeBeam(keyPx, cPx, 0.32)} fill="url(#keyBeamGrad)" pointerEvents="none" />
+                {hasFill && (
+                  <polygon points={makeBeam(fillPx, cPx, 0.28)} fill="url(#fillBeamGrad)" pointerEvents="none" />
+                )}
+                {hasRim && (
+                  <polygon points={makeBeam(rimPx, cPx, 0.24, 5)} fill="url(#rimBeamGrad)" pointerEvents="none" />
+                )}
 
                 {/* Camera FOV Cone */}
                 <polygon
                   points={`${camPx.x},${camPx.y} ${fovLeft.x},${fovLeft.y} ${fovRight.x},${fovRight.y}`}
-                  fill="rgba(13, 148, 136, 0.14)"
+                  fill="rgba(13, 148, 136, 0.13)"
                   stroke="var(--accent)"
-                  strokeOpacity={0.35}
+                  strokeOpacity={0.38}
                   strokeDasharray="3 3"
                   pointerEvents="none"
                 />
 
-                {/* Line: Camera <-> Creator */}
+                {/* Distance Line Camera <-> Creator */}
                 <line
                   x1={camPx.x}
                   y1={camPx.y}
                   x2={cPx.x}
                   y2={cPx.y}
                   stroke="var(--accent)"
-                  strokeWidth={1.8}
+                  strokeWidth={1.6}
                   strokeDasharray="5 4"
                   pointerEvents="none"
                 />
-                <text
-                  x={(camPx.x + cPx.x) / 2 + 8}
-                  y={(camPx.y + cPx.y) / 2}
-                  fontSize="11"
-                  fontWeight="800"
-                  fill="var(--accent)"
-                >
+                <text x={(camPx.x + cPx.x) / 2 + 8} y={(camPx.y + cPx.y) / 2} fontSize="11" fontWeight="800" fill="var(--accent)">
                   {metrics.camDist.toFixed(2)}m
                 </text>
 
-                {/* Line: Key Light -> Creator */}
-                <line
-                  x1={keyPx.x}
-                  y1={keyPx.y}
-                  x2={cPx.x}
-                  y2={cPx.y}
-                  stroke="#d97706"
-                  strokeWidth={1.5}
-                  strokeDasharray="4 4"
-                  pointerEvents="none"
-                />
+                {/* Audio Cable Route (for wired mic setups) */}
+                {audioSetup === 'lav_cable' && (
+                  <path
+                    d={`M ${micPx.x} ${micPx.y} Q ${cableCtrl.x} ${cableCtrl.y} ${camPx.x - 8} ${camPx.y}`}
+                    fill="none"
+                    stroke="#ec4899"
+                    strokeWidth={2.2}
+                    strokeDasharray="5 3"
+                    pointerEvents="none"
+                  />
+                )}
+                {audioSetup === 'usb_desk' && (
+                  <path
+                    d={`M ${micPx.x} ${micPx.y} Q ${micPx.x + 28} ${micPx.y + 18} ${camPx.x + 18} ${camPx.y}`}
+                    fill="none"
+                    stroke="#ec4899"
+                    strokeWidth={2}
+                    strokeDasharray="4 3"
+                    pointerEvents="none"
+                  />
+                )}
 
-                {/* DRAGGABLE: Warm Accent Light */}
-                {lightGear === 'dual' && (
+                {/* VECTOR: Mic Indicator */}
+                <g transform={`translate(${micPx.x}, ${micPx.y})`} pointerEvents="none">
+                  <circle r={8} fill="#ec4899" stroke="#ffffff" strokeWidth={1.5} />
+                  <rect x={-2.2} y={-4} width={4.4} height={6} rx={2.2} fill="#ffffff" />
+                  <line x1={0} y1={2} x2={0} y2={5} stroke="#ffffff" strokeWidth={1.3} />
+                  <text x={12} y={3} fontSize="9.5" fontWeight="700" fill="#db2777">
+                    {audioSetup === 'wireless' ? 'Mic Wireless' : 'Mic + Kabel'}
+                  </text>
+                </g>
+
+                {/* VECTOR DRAGGABLE: Warm Accent Light */}
+                {hasAccent && (
                   <g
                     transform={`translate(${accPx.x}, ${accPx.y})`}
                     style={{ cursor: 'grab' }}
+                    filter="url(#softShadow)"
                     onPointerDown={(e) => {
                       e.currentTarget.setPointerCapture(e.pointerId);
                       setDragging('accentLight');
                     }}
                   >
-                    <circle r={17} fill="#fef3c7" stroke="#d97706" strokeWidth={2.5} />
-                    <text y={4} textAnchor="middle" fontSize="13">💡</text>
-                    <text y={30} textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--text-main)">
-                      Warm Accent
+                    <circle r={13} fill="#f59e0b" stroke="#ffffff" strokeWidth={2} />
+                    <circle r={5} fill="#fef3c7" />
+                    <text y={25} textAnchor="middle" fontSize="9.5" fontWeight="800" fill="var(--text-main)">
+                      Accent (3200K)
                     </text>
                   </g>
                 )}
 
-                {/* DRAGGABLE: Key Light / Window */}
+                {/* VECTOR DRAGGABLE: Rim / Hair Light */}
+                {hasRim && (
+                  <g
+                    transform={`translate(${rimPx.x}, ${rimPx.y})`}
+                    style={{ cursor: 'grab' }}
+                    filter="url(#softShadow)"
+                    onPointerDown={(e) => {
+                      e.currentTarget.setPointerCapture(e.pointerId);
+                      setDragging('rimLight');
+                    }}
+                  >
+                    <g transform={`rotate(${rimAngleToCreator})`}>
+                      <rect x={-13} y={-6} width={26} height={12} rx={4} fill="#8b5cf6" stroke="#ffffff" strokeWidth={2} />
+                      <line x1={-9} y1={6} x2={9} y2={6} stroke="#ddd6fe" strokeWidth={2.5} />
+                    </g>
+                    <text y={24} textAnchor="middle" fontSize="9.5" fontWeight="800" fill="var(--text-main)">
+                      Rim Light
+                    </text>
+                  </g>
+                )}
+
+                {/* VECTOR DRAGGABLE: Fill Light */}
+                {hasFill && (
+                  <g
+                    transform={`translate(${fillPx.x}, ${fillPx.y})`}
+                    style={{ cursor: 'grab' }}
+                    filter="url(#softShadow)"
+                    onPointerDown={(e) => {
+                      e.currentTarget.setPointerCapture(e.pointerId);
+                      setDragging('fillLight');
+                    }}
+                  >
+                    <g transform={`rotate(${fillAngleToCreator})`}>
+                      <rect x={-14} y={-6} width={28} height={12} rx={4} fill="#0284c7" stroke="#ffffff" strokeWidth={2} />
+                      <line x1={-10} y1={6} x2={10} y2={6} stroke="#bae6fd" strokeWidth={2.5} />
+                    </g>
+                    <text y={25} textAnchor="middle" fontSize="9.5" fontWeight="800" fill="var(--text-main)">
+                      Fill Light
+                    </text>
+                  </g>
+                )}
+
+                {/* VECTOR DRAGGABLE: Key Light / Window */}
                 <g
                   transform={`translate(${keyPx.x}, ${keyPx.y})`}
                   style={{ cursor: 'grab' }}
+                  filter="url(#softShadow)"
                   onPointerDown={(e) => {
                     e.currentTarget.setPointerCapture(e.pointerId);
                     setDragging('keyLight');
                   }}
                 >
-                  <circle r={20} fill="#fef08a" stroke="#ca8a04" strokeWidth={2.5} />
-                  <text y={5} textAnchor="middle" fontSize="15">
-                    {lightGear === 'window' ? '🪟' : '☀️'}
-                  </text>
-                  <text y={33} textAnchor="middle" fontSize="10.5" fontWeight="800" fill="var(--text-main)">
+                  <g transform={`rotate(${keyAngleToCreator})`}>
+                    <polygon points="-16,-8 16,-8 12,7 -12,7" fill="#eab308" stroke="#ffffff" strokeWidth={2} />
+                    <line x1={-11} y1={7} x2={11} y2={7} stroke="#fef9c3" strokeWidth={3} />
+                  </g>
+                  <text y={26} textAnchor="middle" fontSize="10" fontWeight="800" fill="var(--text-main)">
                     {lightGear === 'window' ? 'Jendela' : 'Key Light'} ({metrics.keyAngleDeg}°)
                   </text>
                 </g>
 
-                {/* DRAGGABLE: Creator */}
+                {/* VECTOR DRAGGABLE: Premium Minimalist Creator (Top-Down) */}
                 <g
                   transform={`translate(${cPx.x}, ${cPx.y})`}
                   style={{ cursor: 'grab' }}
+                  filter="url(#softShadow)"
                   onPointerDown={(e) => {
                     e.currentTarget.setPointerCapture(e.pointerId);
                     setDragging('creator');
                   }}
                 >
-                  <circle r={22} fill="var(--accent)" stroke="#ffffff" strokeWidth={3} />
-                  <text y={5} textAnchor="middle" fontSize="16">🧑</text>
-                  <text y={36} textAnchor="middle" fontSize="11" fontWeight="800" fill="var(--text-main)">
+                  <g transform={`rotate(${creatorFacingDeg})`}>
+                    {/* Chair/Shoulders */}
+                    <rect x={-21} y={-9} width={42} height={18} rx={9} fill="#0f766e" stroke="#ffffff" strokeWidth={2.2} />
+                    {/* Facing direction indicator */}
+                    <polygon points="-5,-11 5,-11 0,-18" fill="#14b8a6" stroke="#ffffff" strokeWidth={1.2} />
+                    {/* Head */}
+                    <circle cx={0} cy={-1} r={10.5} fill="#f8fafc" stroke="#0f766e" strokeWidth={2.2} />
+                    <circle cx={0} cy={-1} r={7.5} fill="#1e293b" opacity={0.14} />
+                  </g>
+                  <text y={31} textAnchor="middle" fontSize="10.5" fontWeight="800" fill="var(--text-main)">
                     Kreator (Geser)
                   </text>
                 </g>
 
-                {/* DRAGGABLE: Camera */}
+                {/* VECTOR DRAGGABLE: Premium Top-Down Camera */}
                 <g
                   transform={`translate(${camPx.x}, ${camPx.y})`}
                   style={{ cursor: 'grab' }}
+                  filter="url(#softShadow)"
                   onPointerDown={(e) => {
                     e.currentTarget.setPointerCapture(e.pointerId);
                     setDragging('camera');
                   }}
                 >
-                  <circle r={19} fill="#0f172a" stroke="var(--accent)" strokeWidth={2.5} />
-                  <text y={5} textAnchor="middle" fontSize="14">🎥</text>
-                  <text y={32} textAnchor="middle" fontSize="10.5" fontWeight="800" fill="var(--text-main)">
+                  <g transform={`rotate(${deg(camToCreator) + 90})`}>
+                    {/* Lens barrel */}
+                    <rect x={-6} y={-19} width={12} height={9} rx={2} fill="#334155" stroke="#ffffff" strokeWidth={1.5} />
+                    {/* Camera body */}
+                    <rect x={-14} y={-11} width={28} height={18} rx={4} fill="#0f172a" stroke="var(--accent)" strokeWidth={2.2} />
+                    <circle cx={8} cy={-5} r={2} fill="#10b981" />
+                  </g>
+                  <text y={26} textAnchor="middle" fontSize="10.5" fontWeight="800" fill="var(--text-main)">
                     Kamera
                   </text>
                 </g>
 
-                {/* Mini Face Lighting Preview (Top-Left Corner) */}
+                {/* Face Lighting Preview */}
                 <g transform="translate(46, 46)">
                   <rect x={-4} y={-4} width={66} height={74} rx={10} fill="var(--surface)" stroke="var(--border-col)" />
                   <circle cx={29} cy={26} r={19} fill="url(#facePreviewGrad)" stroke="var(--border-col)" />
@@ -562,7 +668,7 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
               </svg>
             </div>
 
-            {/* Live Feedback List */}
+            {/* Live Feedback */}
             <div className="space-y-1.5">
               {metrics.tips.map((tip, idx) => (
                 <div
@@ -585,18 +691,18 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
             </div>
           </div>
 
-          {/* RIGHT: Gear Inputs & Camera Setting Recommendations */}
+          {/* RIGHT: Gear, 1-4 Lights, Audio Cable, Settings */}
           <div className="flex flex-col gap-3 lg:col-span-5">
             <div className="themed-sub space-y-2.5 rounded-2xl p-3.5">
               <h3 className="flex items-center gap-1.5 text-xs font-extrabold uppercase" style={{ color: 'var(--accent)' }}>
                 <User className="h-3.5 w-3.5" />
-                Spesifikasi Alat &amp; Ruangan Anda
+                Alat Kamera, 1–4 Lampu &amp; Ruangan
               </h3>
 
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <div>
                   <label className="mb-0.5 block text-[11px] font-bold" style={{ color: 'var(--text-muted)' }}>
-                    Kamera yang Dipakai
+                    Kamera
                   </label>
                   <select
                     value={cameraType}
@@ -642,21 +748,6 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
 
                 <div>
                   <label className="mb-0.5 block text-[11px] font-bold" style={{ color: 'var(--text-muted)' }}>
-                    Pencahayaan yang Dimiliki
-                  </label>
-                  <select
-                    value={lightGear}
-                    onChange={(e) => setLightGear(e.target.value as LightGear)}
-                    className="themed-card w-full rounded-lg px-2.5 py-1.5 text-xs font-bold outline-none"
-                  >
-                    <option value="window">Hanya Jendela Alami (Gratis)</option>
-                    <option value="single">1 Lampu (Ring Light / LED)</option>
-                    <option value="dual">Key Light + Warm Accent Light</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="mb-0.5 block text-[11px] font-bold" style={{ color: 'var(--text-muted)' }}>
                     Ukuran Ruangan
                   </label>
                   <select
@@ -670,7 +761,41 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
                   </select>
                 </div>
 
-                <div>
+                <div className="sm:col-span-2">
+                  <label className="mb-0.5 block text-[11px] font-bold" style={{ color: 'var(--text-muted)' }}>
+                    Jumlah &amp; Jenis Lampu (1–4 Lampu)
+                  </label>
+                  <select
+                    value={lightGear}
+                    onChange={(e) => setLightGear(e.target.value as LightGear)}
+                    className="themed-card w-full rounded-lg px-2.5 py-1.5 text-xs font-bold outline-none"
+                  >
+                    <option value="window">1. Hanya Jendela Alami (Gratis)</option>
+                    <option value="single">1 Lampu — Key Light (Softbox / Ring Light)</option>
+                    <option value="dual">2 Lampu — Key Light + Warm Accent Latar</option>
+                    <option value="three">3 Lampu — Key + Fill + Rim Light (Three-Point)</option>
+                    <option value="four">4 Lampu Studio — Key + Fill + Rim + Warm Accent</option>
+                  </select>
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="mb-0.5 flex items-center gap-1 text-[11px] font-bold" style={{ color: 'var(--text-muted)' }}>
+                    <Mic className="h-3 w-3" style={{ color: '#db2777' }} />
+                    Opsi Mic &amp; Kabel Audio
+                  </label>
+                  <select
+                    value={audioSetup}
+                    onChange={(e) => setAudioSetup(e.target.value as AudioSetup)}
+                    className="themed-card w-full rounded-lg px-2.5 py-1.5 text-xs font-bold outline-none"
+                  >
+                    <option value="lav_cable">Mic Kabel Clip-On (3.5mm / Type-C)</option>
+                    <option value="shotgun_cam">Shotgun Mic di Kamera (Kabel TRS)</option>
+                    <option value="usb_desk">Mic USB / Podcast di Meja (Boom Arm)</option>
+                    <option value="wireless">Mic Wireless (Tanpa Kabel Panjang)</option>
+                  </select>
+                </div>
+
+                <div className="sm:col-span-2">
                   <label className="mb-0.5 block text-[11px] font-bold" style={{ color: 'var(--text-muted)' }}>
                     Frame Rate (FPS)
                   </label>
@@ -687,11 +812,11 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
               </div>
             </div>
 
-            {/* Recommended Camera Settings Card */}
+            {/* Recommended Camera Settings */}
             <div className="themed-sub space-y-2 rounded-2xl p-3.5 text-xs">
               <h3 className="flex items-center gap-1.5 font-extrabold uppercase" style={{ color: 'var(--gold)' }}>
                 <Lightbulb className="h-3.5 w-3.5" />
-                Setting Kamera &amp; Lensa Disarankan
+                Setting Kamera Disarankan
               </h3>
               <div className="space-y-1.5">
                 <div className="themed-card flex justify-between gap-2 rounded-lg px-2.5 py-1.5">
@@ -704,26 +829,13 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
                 </div>
                 <div className="themed-card flex justify-between gap-2 rounded-lg px-2.5 py-1.5">
                   <span style={{ color: 'var(--text-muted)' }}>ISO Aman</span>
-                  <strong>100 – 800 (serendah mungkin)</strong>
+                  <strong>100 – 800</strong>
                 </div>
                 <div className="themed-card flex justify-between gap-2 rounded-lg px-2.5 py-1.5">
                   <span style={{ color: 'var(--text-muted)' }}>White Balance</span>
                   <strong className="text-right">{recWb}</strong>
                 </div>
               </div>
-            </div>
-
-            {/* 10-Second Pre-Record Checklist */}
-            <div className="themed-sub rounded-2xl p-3.5 text-xs">
-              <h3 className="mb-1.5 font-extrabold uppercase" style={{ color: 'var(--accent)' }}>
-                Checklist 10 Detik Sebelum Rekam
-              </h3>
-              <ul className="space-y-1 pl-4 text-[11.5px] leading-relaxed" style={{ listStyleType: 'disc' }}>
-                <li>Tinggi lensa <b>sejajar mata</b> (jangan terlalu mendongak/menunduk).</li>
-                <li>Tinggi Key Light sedikit di atas mata (miring ke bawah ±30°) agar mata berkilau (*catchlight*).</li>
-                <li>Sisakan ruang kepala (*headroom*) tipis, mata berada di garis 1/3 atas layar.</li>
-                <li>Kunci fokus &amp; eksposur (*AE/AF Lock* di HP) agar warna tidak naik-turun.</li>
-              </ul>
             </div>
           </div>
         </div>
