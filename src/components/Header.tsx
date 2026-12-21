@@ -4,22 +4,21 @@ import {
   Camera,
   Check,
   CheckCircle2,
-  ChevronDown,
   Cloud,
   Columns2,
   Download,
-  ExternalLink,
   Film,
   FolderPlus,
   HardDriveDownload,
   HardDriveUpload,
   ListOrdered,
   Loader2,
+  Mic,
   Palette,
   Trash2,
 } from 'lucide-react';
 import { THEME_OPTIONS } from '../data/presets';
-import type { ProjectRecord, ThemeId, VideoFormat } from '../types';
+import type { ProjectRecord, TargetDuration, ThemeId, VideoFormat } from '../types';
 
 interface HeaderProps {
   theme: ThemeId;
@@ -37,6 +36,7 @@ interface HeaderProps {
   onRenameProject: (name: string) => void;
   onDeleteProject: () => void;
   onFormatChange: (format: VideoFormat) => void;
+  onTargetDurationChange: (duration: TargetDuration) => void;
   onExportBackup: () => void;
   onImportBackup: (rawJson: string) => void;
   onOpenStudioGuide: () => void;
@@ -60,6 +60,7 @@ export function Header({
   onRenameProject,
   onDeleteProject,
   onFormatChange,
+  onTargetDurationChange,
   onExportBackup,
   onImportBackup,
   onOpenStudioGuide,
@@ -73,6 +74,17 @@ export function Header({
 
   const activeThemeLabel =
     THEME_OPTIONS.find((t) => t.id === theme)?.label ?? 'Aurora Hijau-Biru';
+
+  const resolvedDuration: TargetDuration =
+    activeProject.targetDuration ??
+    (activeProject.format === 'short_9_16' ? 'short_60_90' : 'long_15_30');
+
+  const durationText =
+    resolvedDuration === 'short_60_90'
+      ? '60–90d'
+      : resolvedDuration === 'medium_3_10'
+        ? '3–10 mnt'
+        : '15–30 mnt';
 
   useEffect(() => {
     const handleOutside = (e: MouseEvent) => {
@@ -100,7 +112,7 @@ export function Header({
   return (
     <header className="themed-card sticky top-0 z-30 border-x-0 border-t-0 shadow-sm">
       <div className="mx-auto flex max-w-[1680px] flex-col gap-2 px-4 py-2.5 sm:px-6">
-        {/* Row 1: Brand | 3 Main Video-Prep Pillars | Single Theme Dropdown */}
+        {/* Row 1: Brand | 3 Main Video-Prep Pillars | Icon-Only Theme Button */}
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           {/* Brand */}
           <div className="flex items-center gap-2.5">
@@ -122,18 +134,16 @@ export function Header({
                   className="rounded-full px-2.5 py-0.5 text-[11px] font-bold"
                   style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}
                 >
-                  {activeProject.format === 'short_9_16'
-                    ? 'Short 9:16 • 60–90s'
-                    : 'Panjang 16:9 • 15–30 mnt'}
+                  {activeProject.format === 'short_9_16' ? '9:16' : '16:9'} • {durationText}
                 </span>
               </div>
               <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                3 langkah inti: Setup Kamera &amp; Lampu • Susun Alur 1 &gt; 5 • Siapkan Suara VO
+                3 langkah inti: Setup Kamera &amp; Lampu • Build Video • Build VO
               </p>
             </div>
           </div>
 
-          {/* 3 Main Video Tools + 1 Single Theme Dropdown */}
+          {/* 3 Main Pillars + Icon-Only Theme Button */}
           <div className="flex flex-wrap items-center gap-2">
             {/* 1. Setup Kamera & Lampu */}
             <button
@@ -146,64 +156,66 @@ export function Header({
               Setup Kamera &amp; Lampu
             </button>
 
-            {/* 2. Mode Susun Alur */}
-            <div className="themed-sub inline-flex rounded-xl p-0.5 text-[11px] font-bold">
+            {/* 2. Build Video (clean label + compact view toggle) */}
+            <div className="themed-sub inline-flex items-center rounded-xl p-0.5 text-xs font-bold">
               <button
                 type="button"
                 onClick={() => onViewModeChange('wizard')}
-                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 transition ${
-                  viewMode === 'wizard' ? 'themed-btn-primary shadow-sm' : 'opacity-70 hover:opacity-100'
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1 transition ${
+                  viewMode === 'wizard' ? 'themed-btn-primary shadow-sm' : 'opacity-75 hover:opacity-100'
                 }`}
+                title="Mode panduan bertahap 1 > 5"
               >
                 <ListOrdered className="h-3.5 w-3.5" />
-                Bertahap (1 &gt; 5)
+                Build Video
               </button>
               <button
                 type="button"
                 onClick={() => onViewModeChange('split')}
-                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 transition ${
-                  viewMode === 'split' ? 'themed-btn-primary shadow-sm' : 'opacity-70 hover:opacity-100'
+                className={`inline-flex items-center rounded-lg p-1.5 transition ${
+                  viewMode === 'split' ? 'themed-btn-primary shadow-sm' : 'opacity-65 hover:opacity-100'
                 }`}
+                title="Tampilkan semua panel sekaligus (2 kolom)"
+                aria-label="Lihat semua panel sekaligus"
               >
                 <Columns2 className="h-3.5 w-3.5" />
-                Lihat Semua
               </button>
             </div>
 
-            {/* 3. Suara VO */}
+            {/* 3. Build VO */}
             {enableLocalTts ? (
               <a
                 href="http://127.0.0.1:8765"
                 target="_blank"
                 rel="noreferrer"
-                className="themed-sub inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-bold transition hover:opacity-85"
-                title="Buka Edge-TTS Voice Over Studio lokal (port 8765)"
+                className="themed-sub inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition hover:opacity-85"
+                title="Buka aplikasi Build VO lokal (Edge-TTS Studio)"
               >
-                <ExternalLink className="h-3.5 w-3.5" style={{ color: 'var(--gold)' }} />
-                Buka Edge-TTS
+                <Mic className="h-3.5 w-3.5" style={{ color: 'var(--gold)' }} />
+                Build VO
               </a>
             ) : (
               <span
-                className="themed-sub inline-flex items-center rounded-xl px-2.5 py-1.5 text-[11px] font-semibold"
+                className="themed-sub inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold"
                 style={{ color: 'var(--text-muted)' }}
-                title="Audio VO disiapkan terpisah, lalu drop di Langkah 4"
+                title="Siapkan audio VO di Langkah 3 atau rekam terpisah"
               >
-                VO Terpisah
+                <Mic className="h-3.5 w-3.5" style={{ color: 'var(--gold)' }} />
+                Build VO
               </span>
             )}
 
-            {/* Single Compact Theme Dropdown */}
+            {/* Icon-Only Theme Selector */}
             <div className="relative" ref={themeMenuRef}>
               <button
                 type="button"
                 onClick={() => setThemeOpen((v) => !v)}
-                className="themed-sub inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition hover:opacity-85"
+                className="themed-sub inline-flex h-8 w-8 items-center justify-center rounded-xl transition hover:opacity-85"
                 aria-expanded={themeOpen}
-                aria-label="Pilih Tema Tampilan"
+                aria-label={`Ganti Tema (${activeThemeLabel})`}
+                title={`Tema aktif: ${activeThemeLabel} — klik untuk ganti`}
               >
-                <Palette className="h-3.5 w-3.5" style={{ color: 'var(--accent)' }} />
-                <span>{activeThemeLabel}</span>
-                <ChevronDown className="h-3.5 w-3.5 opacity-70" />
+                <Palette className="h-4 w-4" style={{ color: 'var(--accent)' }} />
               </button>
 
               {themeOpen && (
@@ -239,7 +251,7 @@ export function Header({
           </div>
         </div>
 
-        {/* Row 2: Clean Compact Project Bar & Export Actions */}
+        {/* Row 2: Project Bar + Format (9:16/16:9) + Target Durasi Video + Export */}
         <div
           className="flex flex-wrap items-center justify-between gap-2 border-t pt-2"
           style={{ borderColor: 'var(--border-col)' }}
@@ -265,7 +277,7 @@ export function Header({
               value={activeProject.name}
               onChange={(e) => onRenameProject(e.target.value)}
               placeholder="Judul proyek..."
-              className="themed-sub w-44 rounded-lg px-2.5 py-1.5 text-xs font-semibold outline-none sm:w-52"
+              className="themed-sub w-40 rounded-lg px-2.5 py-1.5 text-xs font-semibold outline-none sm:w-48"
               title="Ubah judul proyek ini"
             />
 
@@ -290,6 +302,7 @@ export function Header({
               </button>
             )}
 
+            {/* Format 9:16 | 16:9 */}
             <div className="themed-sub inline-flex rounded-lg p-0.5 text-[11px] font-bold">
               <button
                 type="button"
@@ -297,6 +310,7 @@ export function Header({
                 className={`rounded-md px-2 py-1 transition ${
                   activeProject.format === 'short_9_16' ? 'themed-btn-primary' : 'opacity-70'
                 }`}
+                title="Video vertikal 9:16 (Reels / TikTok / Shorts)"
               >
                 9:16
               </button>
@@ -306,10 +320,24 @@ export function Header({
                 className={`rounded-md px-2 py-1 transition ${
                   activeProject.format === 'long_16_9' ? 'themed-btn-primary' : 'opacity-70'
                 }`}
+                title="Video horizontal 16:9 (YouTube)"
               >
                 16:9
               </button>
             </div>
+
+            {/* Target Durasi Video (Pendek / Sedang / Panjang) */}
+            <select
+              aria-label="Target Durasi Video"
+              value={resolvedDuration}
+              onChange={(e) => onTargetDurationChange(e.target.value as TargetDuration)}
+              className="themed-sub rounded-lg px-2 py-1.5 text-[11px] font-bold outline-none"
+              title="Pilih target panjang durasi video"
+            >
+              <option value="short_60_90">Durasi: Pendek (60–90d)</option>
+              <option value="medium_3_10">Durasi: Sedang (3–10 mnt)</option>
+              <option value="long_15_30">Durasi: Panjang (15–30 mnt)</option>
+            </select>
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
@@ -325,7 +353,7 @@ export function Header({
               ) : (
                 <>
                   <CheckCircle2 className="h-3.5 w-3.5" style={{ color: 'var(--accent)' }} />
-                  <span>Tersimpan Lokal</span>
+                  <span>Tersimpan</span>
                 </>
               )}
             </span>

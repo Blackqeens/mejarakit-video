@@ -59,6 +59,16 @@ export function generateManifestText(
 ): string {
   const totalSec = scenes.reduce((acc, s) => acc + s.durationSeconds, 0);
   const isShort = project.format === 'short_9_16';
+  const targetLabel =
+    project.targetDuration === 'short_60_90'
+      ? '60–90 detik'
+      : project.targetDuration === 'medium_3_10'
+        ? '3–10 menit'
+        : project.targetDuration === 'long_15_30'
+          ? '15–30 menit'
+          : isShort
+            ? '60–90 detik'
+            : '15–30 menit';
   const globalAudio = assets.filter((a) => a.sceneIndex === 0).sort((a, b) => a.order - b.order);
 
   const lines: string[] = [
@@ -66,8 +76,8 @@ export function generateManifestText(
     `MEJARAKIT VIDEO — URUTAN IMPOR VN / DAVINCI RESOLVE`,
     '============================================================',
     `Proyek         : ${project.name}`,
-    `Format Video   : ${isShort ? 'Short Vertikal 9:16 (1080x1920 px, MP4)' : 'Video Panjang Horizontal 16:9 (1920x1080 px, MP4)'}`,
-    `Target Durasi  : ${isShort ? '60–90 detik' : '15–30 menit'} (Estimasi draft: ${formatSecondsHuman(totalSec)})`,
+    `Format Video   : ${isShort ? 'Short Vertikal 9:16 (1080x1920 px, MP4)' : 'Video Horizontal 16:9 (1920x1080 px, MP4)'}`,
+    `Target Durasi  : ${targetLabel} (Estimasi draft: ${formatSecondsHuman(totalSec)})`,
     `Total Scene    : ${scenes.length} scene/bab`,
     `Total Aset     : ${assets.length} file`,
     '',

@@ -2,6 +2,8 @@ export type ThemeId = 'aurora-light' | 'sky' | 'aurora-dark' | 'dark';
 
 export type VideoFormat = 'short_9_16' | 'long_16_9';
 
+export type TargetDuration = 'short_60_90' | 'medium_3_10' | 'long_15_30';
+
 export type PresetId =
   | 'edukasi_kesehatan'
   | 'checklist_produktivitas'
@@ -68,6 +70,7 @@ export interface ProjectRecord {
   id: string;
   name: string;
   format: VideoFormat;
+  targetDuration?: TargetDuration;
   presetId: PresetId;
   markdown: string;
   checklists: Record<number, SceneChecklist>;

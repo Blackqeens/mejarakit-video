@@ -5,6 +5,7 @@ import type {
   SceneAsset,
   SceneBlock,
   SceneChecklist,
+  TargetDuration,
   VideoFormat,
 } from '../types';
 import {
@@ -18,6 +19,7 @@ import { SceneCard } from './SceneCard';
 interface SceneBoardProps {
   scenes: SceneBlock[];
   format: VideoFormat;
+  targetDuration?: TargetDuration;
   preset: AudioPreset;
   assets: SceneAsset[];
   checklists: Record<number, SceneChecklist>;
@@ -34,6 +36,7 @@ const DEFAULT_CHECK: SceneChecklist = { visual: false, vo: false, audio: false }
 export function SceneBoard({
   scenes,
   format,
+  targetDuration,
   preset,
   assets,
   checklists,
@@ -62,7 +65,16 @@ export function SceneBoard({
   );
 
   const effectiveDuration = totalDeclaredSeconds > 0 ? totalDeclaredSeconds : totalVo.seconds;
-  const targetLabel = format === 'short_9_16' ? '60–90s' : '15–30 mnt';
+  const targetLabel =
+    targetDuration === 'short_60_90'
+      ? '60–90d'
+      : targetDuration === 'medium_3_10'
+        ? '3–10 mnt'
+        : targetDuration === 'long_15_30'
+          ? '15–30 mnt'
+          : format === 'short_9_16'
+            ? '60–90d'
+            : '15–30 mnt';
 
   const handleCopyChapters = async () => {
     const text = generateYoutubeChapters(scenes, preset.paceWpm);

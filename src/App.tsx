@@ -31,6 +31,7 @@ import type {
   ProjectRecord,
   SceneAsset,
   SceneChecklist,
+  TargetDuration,
   ThemeId,
   VideoFormat,
 } from './types';
@@ -65,6 +66,7 @@ function createEmptyProject(name = 'Proyek Baru (Kosong)'): ProjectRecord {
     id: `proj_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
     name,
     format: 'short_9_16',
+    targetDuration: 'short_60_90',
     presetId: 'edukasi_kesehatan',
     markdown: '',
     checklists: {},
@@ -347,6 +349,7 @@ export function App() {
       updateActiveProject({
         name: '[Contoh] Short 9:16 — Tips Air Pagi',
         format: 'short_9_16',
+        targetDuration: 'short_60_90',
         presetId: 'edukasi_kesehatan',
         markdown: SAMPLE_SHORT_9_16,
       });
@@ -355,6 +358,7 @@ export function App() {
       updateActiveProject({
         name: '[Contoh] Video Panjang 16:9 — Sistem Fokus',
         format: 'long_16_9',
+        targetDuration: 'long_15_30',
         presetId: 'checklist_produktivitas',
         markdown: SAMPLE_LONG_16_9,
       });
@@ -572,6 +576,9 @@ export function App() {
         onRenameProject={(name) => updateActiveProject({ name })}
         onDeleteProject={handleDeleteProject}
         onFormatChange={(format: VideoFormat) => updateActiveProject({ format })}
+        onTargetDurationChange={(targetDuration: TargetDuration) =>
+          updateActiveProject({ targetDuration })
+        }
         onExportBackup={handleExportBackup}
         onImportBackup={handleImportBackup}
         onOpenStudioGuide={() => setStudioGuideOpen(true)}
@@ -617,6 +624,7 @@ export function App() {
           <SceneBoard
             scenes={scenes}
             format={activeProject.format}
+            targetDuration={activeProject.targetDuration}
             preset={preset}
             assets={projectAssets}
             checklists={activeProject.checklists}
@@ -699,7 +707,7 @@ export function App() {
                         rel="noreferrer"
                         className="themed-sub inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold"
                       >
-                        Buka Edge-TTS Studio
+                        Build VO
                         <ExternalLink className="h-3.5 w-3.5" />
                       </a>
                     ) : null}
@@ -793,6 +801,7 @@ export function App() {
             <SceneBoard
               scenes={scenes}
               format={activeProject.format}
+              targetDuration={activeProject.targetDuration}
               preset={preset}
               assets={projectAssets}
               checklists={activeProject.checklists}
