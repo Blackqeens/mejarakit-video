@@ -8,6 +8,7 @@ import {
   Download,
   ExternalLink,
   Image as ImageIcon,
+  ScrollText,
   Search,
 } from 'lucide-react';
 import { EditorPanel } from './components/EditorPanel';
@@ -16,6 +17,7 @@ import { Header } from './components/Header';
 import { MoodMusicPanel } from './components/MoodMusicPanel';
 import { SceneBoard } from './components/SceneBoard';
 import { StudioLayoutModal } from './components/StudioLayoutModal';
+import { TeleprompterModal } from './components/TeleprompterModal';
 import { VoEnginePanel } from './components/VoEnginePanel';
 import {
   AUDIO_PRESETS,
@@ -83,6 +85,7 @@ export function App() {
   const [toast, setToast] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [studioGuideOpen, setStudioGuideOpen] = useState(false);
+  const [teleprompterOpen, setTeleprompterOpen] = useState(false);
   const enableLocalTts = import.meta.env.VITE_ENABLE_LOCAL_TTS === 'true';
   const ttsApiUrl = (import.meta.env.VITE_TTS_API_URL || '').trim();
 
@@ -674,30 +677,33 @@ export function App() {
                   <div>
                     <h2 className="flex items-center gap-1.5 text-sm font-extrabold" style={{ color: 'var(--accent)' }}>
                       <ImageIcon className="h-4 w-4" />
-                      5 Situs Video &amp; Foto Gratis + Persiapan Teks VO
+                      5 Situs Video &amp; Foto Gratis + Persiapan Suara / Rekam
                     </h2>
                     <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                      Gunakan tombol <b>Cari Pexels / Pixabay</b> di tiap scene untuk unduh klip, dan <b>Salin Teks VO</b> untuk membuat audio VO di alat TTS / rekaman lokal Anda.
+                      Unduh klip via tombol <b>Cari Pexels / Pixabay</b>, buat VO lewat TTS, atau buka <b>Teleprompter / Cue Card</b> jika bicara langsung depan kamera.
                     </p>
                   </div>
-                  {enableLocalTts ? (
-                    <a
-                      href="http://127.0.0.1:8765"
-                      target="_blank"
-                      rel="noreferrer"
-                      className="themed-btn-primary inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold"
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setTeleprompterOpen(true)}
+                      className="themed-btn-primary inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold shadow-sm"
                     >
-                      Buka Edge-TTS Studio
-                      <ExternalLink className="h-3.5 w-3.5" />
-                    </a>
-                  ) : (
-                    <span
-                      className="themed-sub rounded-lg px-2.5 py-1.5 text-[11px] font-semibold"
-                      style={{ color: 'var(--text-muted)' }}
-                    >
-                      Audio VO disiapkan terpisah, lalu drop di Langkah 4
-                    </span>
-                  )}
+                      <ScrollText className="h-3.5 w-3.5" />
+                      Teleprompter &amp; Cue Card
+                    </button>
+                    {enableLocalTts ? (
+                      <a
+                        href="http://127.0.0.1:8765"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="themed-sub inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold"
+                      >
+                        Buka Edge-TTS Studio
+                        <ExternalLink className="h-3.5 w-3.5" />
+                      </a>
+                    ) : null}
+                  </div>
                 </div>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 lg:grid-cols-5">
                   {VISUAL_REFERENCES.map((ref) => (
@@ -912,6 +918,12 @@ export function App() {
         open={studioGuideOpen}
         format={activeProject.format}
         onClose={() => setStudioGuideOpen(false)}
+      />
+
+      <TeleprompterModal
+        open={teleprompterOpen}
+        scenes={scenes}
+        onClose={() => setTeleprompterOpen(false)}
       />
 
       {toast && (

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
+  Download,
   FileCode2,
   LayoutList,
   Maximize2,
@@ -99,8 +100,25 @@ export function EditorPanel({
   };
 
   const removeScene = (idx: number) => {
+    const target = scenes[idx];
+    const hasContent = Boolean(target?.visual.trim() || target?.vo.trim());
+    if (hasContent && !confirm(`Hapus Scene ${idx + 1} ("${target.heading}")?`)) {
+      return;
+    }
     const next = scenes.filter((_, i) => i !== idx);
     onMarkdownChange(serializeScenesToMarkdown(next));
+  };
+
+  const handleDownloadMarkdown = () => {
+    const blob = new Blob([markdown], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'naskah_video.md';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
   };
 
   const isEmpty = markdown.trim().length === 0;
@@ -163,6 +181,17 @@ export function EditorPanel({
             className="hidden"
             onChange={handleFileImport}
           />
+
+          <button
+            type="button"
+            disabled={!markdown.trim()}
+            onClick={handleDownloadMarkdown}
+            className="themed-sub inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold transition hover:opacity-85 disabled:opacity-40"
+            title="Simpan naskah saat ini sebagai file .md"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Unduh .md
+          </button>
 
           {editorMode === 'markdown' && (
             <button

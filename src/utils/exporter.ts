@@ -126,6 +126,14 @@ export function generateManifestText(
   lines.push('============================================================');
   lines.push('CHAPTER TIMESTAMPS YOUTUBE (SIAP TEMPEL KE DESKRIPSI):');
   lines.push(generateYoutubeChapters(scenes, preset.paceWpm));
+  lines.push('');
+  lines.push('============================================================');
+  lines.push('TIPS IMPOR & SINKRONISASI DI EDITOR (CAPCUT / VN / DAVINCI):');
+  lines.push('1. Saat impor di galeri HP (CapCut/VN), pilih "Urutkan Nama (A-Z)"');
+  lines.push('   agar urutan 01_, 02a_, 02b_ tetap berbaris rapi.');
+  lines.push('2. Jika video & suara direkam terpisah, tepuk tangan 1x di awal');
+  lines.push('   rekaman untuk patokan sinkronisasi audio.');
+  lines.push('3. Turunkan volume BGM ke 10%-15% setiap kali VO aktif.');
   lines.push('============================================================');
 
   return lines.join('\n');

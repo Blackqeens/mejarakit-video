@@ -1153,6 +1153,19 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
                 </div>
               </div>
             </div>
+
+            {/* 10-Second Pre-Record Checklist */}
+            <div className="themed-sub rounded-2xl p-3.5 text-xs">
+              <h3 className="mb-1.5 font-extrabold uppercase" style={{ color: 'var(--accent)' }}>
+                Checklist 10 Detik Sebelum Rekam
+              </h3>
+              <ul className="space-y-1 pl-4 text-[11px] leading-relaxed" style={{ listStyleType: 'disc' }}>
+                <li>Aktifkan <b>Mode Pesawat / Do Not Disturb</b> agar notifikasi tidak masuk.</li>
+                <li>Kunci fokus &amp; cahaya (<b>AE/AF Lock</b> di wajah/produk) supaya tidak naik-turun.</li>
+                <li>Cek <b>baterai &amp; sisa memori</b> aman sebelum mulai.</li>
+                <li>Jika kamera &amp; mic direkam terpisah, <b>tepuk tangan 1x</b> di awal untuk sinkronisasi.</li>
+              </ul>
+            </div>
           </div>
         </div>
       </div>
