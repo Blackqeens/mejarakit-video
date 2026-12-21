@@ -4,9 +4,11 @@ import {
   Camera,
   Check,
   CheckCircle2,
+  ChevronDown,
   Cloud,
   Columns2,
   Download,
+  ExternalLink,
   Film,
   FolderPlus,
   HardDriveDownload,
@@ -15,6 +17,7 @@ import {
   Loader2,
   Mic,
   Palette,
+  ScrollText,
   Trash2,
 } from 'lucide-react';
 import { THEME_OPTIONS } from '../data/presets';
@@ -40,6 +43,8 @@ interface HeaderProps {
   onExportBackup: () => void;
   onImportBackup: (rawJson: string) => void;
   onOpenStudioGuide: () => void;
+  onOpenStep3Vo: () => void;
+  onOpenTeleprompter: () => void;
   onDownloadManifest: () => void;
   onExportZip: () => void;
 }
@@ -64,12 +69,16 @@ export function Header({
   onExportBackup,
   onImportBackup,
   onOpenStudioGuide,
+  onOpenStep3Vo,
+  onOpenTeleprompter,
   onDownloadManifest,
   onExportZip,
 }: HeaderProps) {
   const backupInputRef = useRef<HTMLInputElement | null>(null);
   const themeMenuRef = useRef<HTMLDivElement | null>(null);
+  const voMenuRef = useRef<HTMLDivElement | null>(null);
   const [themeOpen, setThemeOpen] = useState(false);
+  const [voMenuOpen, setVoMenuOpen] = useState(false);
   const enableLocalTts = import.meta.env.VITE_ENABLE_LOCAL_TTS === 'true';
 
   const activeThemeLabel =
@@ -90,6 +99,9 @@ export function Header({
     const handleOutside = (e: MouseEvent) => {
       if (themeMenuRef.current && !themeMenuRef.current.contains(e.target as Node)) {
         setThemeOpen(false);
+      }
+      if (voMenuRef.current && !voMenuRef.current.contains(e.target as Node)) {
+        setVoMenuOpen(false);
       }
     };
     document.addEventListener('mousedown', handleOutside);
@@ -182,28 +194,83 @@ export function Header({
               </button>
             </div>
 
-            {/* 3. Build VO */}
-            {enableLocalTts ? (
-              <a
-                href="http://127.0.0.1:8765"
-                target="_blank"
-                rel="noreferrer"
+            {/* 3. Build VO (Dropdown dengan opsi jelas) */}
+            <div className="relative" ref={voMenuRef}>
+              <button
+                type="button"
+                onClick={() => setVoMenuOpen((v) => !v)}
                 className="themed-sub inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition hover:opacity-85"
-                title="Buka aplikasi Build VO lokal (Edge-TTS Studio)"
+                aria-expanded={voMenuOpen}
+                title="Pilih cara membuat Voice Over"
               >
                 <Mic className="h-3.5 w-3.5" style={{ color: 'var(--gold)' }} />
-                Build VO
-              </a>
-            ) : (
-              <span
-                className="themed-sub inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold"
-                style={{ color: 'var(--text-muted)' }}
-                title="Siapkan audio VO di Langkah 3 atau rekam terpisah"
-              >
-                <Mic className="h-3.5 w-3.5" style={{ color: 'var(--gold)' }} />
-                Build VO
-              </span>
-            )}
+                <span>Build VO</span>
+                <ChevronDown className="h-3.5 w-3.5 opacity-70" />
+              </button>
+
+              {voMenuOpen && (
+                <div className="themed-card absolute right-0 mt-1.5 w-64 rounded-xl p-1.5 shadow-xl">
+                  <div
+                    className="px-2.5 py-1 text-[10px] font-extrabold uppercase"
+                    style={{ color: 'var(--text-muted)' }}
+                  >
+                    Opsi Buat Voice Over
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setVoMenuOpen(false);
+                      onOpenStep3Vo();
+                    }}
+                    className="flex w-full items-start gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-bold transition hover:opacity-80"
+                  >
+                    <Mic className="mt-0.5 h-3.5 w-3.5 shrink-0" style={{ color: 'var(--accent)' }} />
+                    <div>
+                      <div>Buat / Salin VO (Langkah 3)</div>
+                      <div className="text-[10.5px] font-normal" style={{ color: 'var(--text-muted)' }}>
+                        Generate VO per scene atau salin teks VO
+                      </div>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setVoMenuOpen(false);
+                      onOpenTeleprompter();
+                    }}
+                    className="flex w-full items-start gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-bold transition hover:opacity-80"
+                  >
+                    <ScrollText className="mt-0.5 h-3.5 w-3.5 shrink-0" style={{ color: 'var(--gold)' }} />
+                    <div>
+                      <div>Teleprompter &amp; Cue Card</div>
+                      <div className="text-[10.5px] font-normal" style={{ color: 'var(--text-muted)' }}>
+                        Rekam suara sendiri di depan kamera
+                      </div>
+                    </div>
+                  </button>
+
+                  {enableLocalTts && (
+                    <a
+                      href="http://127.0.0.1:8765"
+                      target="_blank"
+                      rel="noreferrer"
+                      onClick={() => setVoMenuOpen(false)}
+                      className="flex w-full items-start gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-bold transition hover:opacity-80"
+                    >
+                      <ExternalLink className="mt-0.5 h-3.5 w-3.5 shrink-0" style={{ color: 'var(--accent)' }} />
+                      <div>
+                        <div>Edge-TTS Studio (Multi-Layer)</div>
+                        <div className="text-[10.5px] font-normal" style={{ color: 'var(--text-muted)' }}>
+                          Editor 5–10+ layer &amp; tag intonasi lokal
+                        </div>
+                      </div>
+                    </a>
+                  )}
+                </div>
+              )}
+            </div>
 
             {/* Icon-Only Theme Selector */}
             <div className="relative" ref={themeMenuRef}>

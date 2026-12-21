@@ -582,6 +582,8 @@ export function App() {
         onExportBackup={handleExportBackup}
         onImportBackup={handleImportBackup}
         onOpenStudioGuide={() => setStudioGuideOpen(true)}
+        onOpenStep3Vo={() => handleGoToStep(3)}
+        onOpenTeleprompter={() => setTeleprompterOpen(true)}
         onDownloadManifest={handleDownloadManifest}
         onExportZip={handleExportZip}
       />
