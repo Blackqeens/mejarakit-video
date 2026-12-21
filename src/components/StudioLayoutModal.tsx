@@ -42,6 +42,8 @@ type DragTarget =
   | 'creator'
   | 'guest'
   | 'camera'
+  | 'camera2'
+  | 'camera3'
   | 'keyLight'
   | 'fillLight'
   | 'rimLight'
@@ -274,6 +276,7 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
   const [dragging, setDragging] = useState<DragTarget | null>(null);
 
   const [scenario, setScenario] = useState<ScenarioType>('talking_head');
+  const [cameraCount, setCameraCount] = useState<1 | 2 | 3>(1);
   const [cameraType, setCameraType] = useState<CameraType>('phone');
   const [lensType, setLensType] = useState<LensType>('wide');
   const [aperture, setAperture] = useState<ApertureType>('f35');
@@ -286,6 +289,8 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
   const [creator, setCreator] = useState<Point>({ x: 0.52, y: 0.48 });
   const [guest, setGuest] = useState<Point>({ x: 0.68, y: 0.46 });
   const [camera, setCamera] = useState<Point>({ x: 0.52, y: 0.80 });
+  const [camera2, setCamera2] = useState<Point>({ x: 0.78, y: 0.72 });
+  const [camera3, setCamera3] = useState<Point>({ x: 0.24, y: 0.74 });
   const [keyLight, setKeyLight] = useState<Point>({ x: 0.22, y: 0.70 });
   const [fillLight, setFillLight] = useState<Point>({ x: 0.82, y: 0.68 });
   const [rimLight, setRimLight] = useState<Point>({ x: 0.22, y: 0.22 });
@@ -307,6 +312,8 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
         setCreator({ x: 0.34, y: 0.44 });
         setGuest({ x: 0.66, y: 0.44 });
         setCamera({ x: 0.50, y: 0.82 });
+        setCamera2({ x: 0.24, y: 0.78 });
+        setCamera3({ x: 0.76, y: 0.78 });
         setKeyLight({ x: 0.24, y: 0.70 });
         setFillLight({ x: 0.76, y: 0.70 });
         setRimLight({ x: 0.80, y: 0.22 });
@@ -371,6 +378,8 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
         setAccentLight({ x: 0.80, y: 0.20 });
         break;
       default:
+        setCamera2({ x: 0.78, y: 0.72 });
+        setCamera3({ x: 0.24, y: 0.74 });
         if (targetRoom === 'small') {
           setCreator({ x: 0.56, y: 0.56 });
           setCamera({ x: 0.82, y: 0.84 });
@@ -489,6 +498,13 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
       tips.push({ ok: true, text: `Audio (${audioInfo.distance}): ${audioInfo.cableTip}` });
     }
 
+    if (cameraCount > 1) {
+      tips.push({
+        ok: true,
+        text: `Multi-Kamera (${cameraCount} kamera): Samakan FPS (${fps}fps) & White Balance manual di semua kamera, lalu tepuk tangan 1x di awal untuk sinkronisasi.`,
+      });
+    }
+
     score = Math.max(15, Math.min(100, score));
     return {
       camDist,
@@ -518,6 +534,8 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
     scenario,
     scenarioInfo,
     lightGear,
+    cameraCount,
+    fps,
   ]);
 
   const handlePointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
@@ -531,6 +549,8 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
     if (dragging === 'creator') setCreator({ x: nx, y: ny });
     if (dragging === 'guest') setGuest({ x: nx, y: ny });
     if (dragging === 'camera') setCamera({ x: nx, y: ny });
+    if (dragging === 'camera2') setCamera2({ x: nx, y: ny });
+    if (dragging === 'camera3') setCamera3({ x: nx, y: ny });
     if (dragging === 'keyLight') setKeyLight({ x: nx, y: ny });
     if (dragging === 'fillLight') setFillLight({ x: nx, y: ny });
     if (dragging === 'rimLight') setRimLight({ x: nx, y: ny });
@@ -543,6 +563,8 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
   const cPx = toPx(creator);
   const gPx = toPx(guest);
   const camPx = toPx(camera);
+  const cam2Px = toPx(camera2);
+  const cam3Px = toPx(camera3);
   const keyPx = toPx(keyLight);
   const fillPx = toPx(fillLight);
   const rimPx = toPx(rimLight);
@@ -551,6 +573,11 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
 
   const deg = (rad: number) => (rad * 180) / Math.PI;
   const camToCreator = Math.atan2(cPx.y - camPx.y, cPx.x - camPx.x);
+  const cam2Target = scenario === 'podcast_2' ? gPx : cPx;
+  const cam2ToTarget = Math.atan2(cam2Target.y - cam2Px.y, cam2Target.x - cam2Px.x);
+  const cam3ToCreator = Math.atan2(cPx.y - cam3Px.y, cPx.x - cam3Px.x);
+  const cam2Dist = Math.hypot((camera2.x - (scenario === 'podcast_2' ? guest.x : creator.x)) * room.w, (camera2.y - (scenario === 'podcast_2' ? guest.y : creator.y)) * room.h);
+  const cam3Dist = Math.hypot((camera3.x - creator.x) * room.w, (camera3.y - creator.y) * room.h);
   // In Work With Me (over-the-shoulder), creator faces away toward desk (top), not camera
   const creatorFacingDeg =
     scenario === 'work_with_me'
@@ -764,7 +791,7 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
                 {hasFill && <polygon points={makeBeam(fillPx, fillTargetPx, 0.28)} fill="url(#fillBeamGrad)" pointerEvents="none" />}
                 {hasRim && <polygon points={makeBeam(rimPx, cPx, 0.24, 5)} fill="url(#rimBeamGrad)" pointerEvents="none" />}
 
-                {/* Camera FOV Cone */}
+                {/* Camera FOV Cones */}
                 <polygon
                   points={`${camPx.x},${camPx.y} ${fovLeft.x},${fovLeft.y} ${fovRight.x},${fovRight.y}`}
                   fill="rgba(13, 148, 136, 0.13)"
@@ -773,6 +800,26 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
                   strokeDasharray="3 3"
                   pointerEvents="none"
                 />
+                {cameraCount >= 2 && (
+                  <polygon
+                    points={makeBeam(cam2Px, cam2Target, 0.36, -10)}
+                    fill="rgba(2, 132, 199, 0.10)"
+                    stroke="#0284c7"
+                    strokeOpacity={0.3}
+                    strokeDasharray="3 3"
+                    pointerEvents="none"
+                  />
+                )}
+                {cameraCount >= 3 && (
+                  <polygon
+                    points={makeBeam(cam3Px, cPx, 0.34, -10)}
+                    fill="rgba(139, 92, 246, 0.10)"
+                    stroke="#8b5cf6"
+                    strokeOpacity={0.3}
+                    strokeDasharray="3 3"
+                    pointerEvents="none"
+                  />
+                )}
 
                 {/* Subtle Optimal Zone Ring around Creator */}
                 <circle
@@ -787,11 +834,27 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
                   pointerEvents="none"
                 />
 
-                {/* Subtle Distance Lines (Camera & Key Light) */}
+                {/* Subtle Distance Lines (Cameras & Key Light) */}
                 <line x1={camPx.x} y1={camPx.y} x2={cPx.x} y2={cPx.y} stroke="var(--accent)" strokeWidth={1.2} strokeDasharray="4 4" opacity={0.5} pointerEvents="none" />
                 <text x={(camPx.x + cPx.x) / 2 + 8} y={(camPx.y + cPx.y) / 2} fontSize="10" fontWeight="700" fill="var(--accent)" opacity={0.65}>
-                  {metrics.camDist.toFixed(2)}m
+                  Cam 1: {metrics.camDist.toFixed(2)}m
                 </text>
+                {cameraCount >= 2 && (
+                  <>
+                    <line x1={cam2Px.x} y1={cam2Px.y} x2={cam2Target.x} y2={cam2Target.y} stroke="#0284c7" strokeWidth={1} strokeDasharray="3 4" opacity={0.4} pointerEvents="none" />
+                    <text x={(cam2Px.x + cam2Target.x) / 2 + 6} y={(cam2Px.y + cam2Target.y) / 2} fontSize="9.5" fontWeight="700" fill="#0284c7" opacity={0.6}>
+                      Cam 2: {cam2Dist.toFixed(2)}m
+                    </text>
+                  </>
+                )}
+                {cameraCount >= 3 && (
+                  <>
+                    <line x1={cam3Px.x} y1={cam3Px.y} x2={cPx.x} y2={cPx.y} stroke="#8b5cf6" strokeWidth={1} strokeDasharray="3 4" opacity={0.4} pointerEvents="none" />
+                    <text x={(cam3Px.x + cPx.x) / 2 - 22} y={(cam3Px.y + cPx.y) / 2} fontSize="9.5" fontWeight="700" fill="#8b5cf6" opacity={0.6}>
+                      Cam 3: {cam3Dist.toFixed(2)}m
+                    </text>
+                  </>
+                )}
 
                 <line x1={keyPx.x} y1={keyPx.y} x2={cPx.x} y2={cPx.y} stroke="#ca8a04" strokeWidth={1} strokeDasharray="3 4" opacity={0.35} pointerEvents="none" />
                 <text x={(keyPx.x + cPx.x) / 2 - 14} y={(keyPx.y + cPx.y) / 2 - 4} fontSize="9.5" fontWeight="700" fill="#ca8a04" opacity={0.6}>
@@ -1084,9 +1147,53 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
                     <circle cx={8} cy={-5} r={2} fill="#10b981" />
                   </g>
                   <text y={26} textAnchor="middle" fontSize="10.5" fontWeight="800" fill="var(--text-main)">
-                    Kamera
+                    {cameraCount > 1 ? 'Kamera 1 (Wide)' : 'Kamera'}
                   </text>
                 </g>
+
+                {/* Camera 2 (Angle B) */}
+                {cameraCount >= 2 && (
+                  <g
+                    transform={`translate(${cam2Px.x}, ${cam2Px.y})`}
+                    style={{ cursor: 'grab' }}
+                    filter="url(#softShadow)"
+                    onPointerDown={(e) => {
+                      e.currentTarget.setPointerCapture(e.pointerId);
+                      setDragging('camera2');
+                    }}
+                  >
+                    <g transform={`rotate(${deg(cam2ToTarget) + 90})`}>
+                      <rect x={-5} y={-17} width={10} height={8} rx={2} fill="#334155" stroke="#ffffff" strokeWidth={1.4} />
+                      <rect x={-12} y={-10} width={24} height={16} rx={4} fill="#0f172a" stroke="#0284c7" strokeWidth={2.2} />
+                      <circle cx={7} cy={-4} r={1.8} fill="#38bdf8" />
+                    </g>
+                    <text y={24} textAnchor="middle" fontSize="10" fontWeight="800" fill="#0284c7">
+                      Kamera 2 (Angle B)
+                    </text>
+                  </g>
+                )}
+
+                {/* Camera 3 (Close-Up / Angle C) */}
+                {cameraCount >= 3 && (
+                  <g
+                    transform={`translate(${cam3Px.x}, ${cam3Px.y})`}
+                    style={{ cursor: 'grab' }}
+                    filter="url(#softShadow)"
+                    onPointerDown={(e) => {
+                      e.currentTarget.setPointerCapture(e.pointerId);
+                      setDragging('camera3');
+                    }}
+                  >
+                    <g transform={`rotate(${deg(cam3ToCreator) + 90})`}>
+                      <rect x={-5} y={-17} width={10} height={8} rx={2} fill="#334155" stroke="#ffffff" strokeWidth={1.4} />
+                      <rect x={-12} y={-10} width={24} height={16} rx={4} fill="#0f172a" stroke="#8b5cf6" strokeWidth={2.2} />
+                      <circle cx={7} cy={-4} r={1.8} fill="#c4b5fd" />
+                    </g>
+                    <text y={24} textAnchor="middle" fontSize="10" fontWeight="800" fill="#8b5cf6">
+                      Kamera 3 (Detail)
+                    </text>
+                  </g>
+                )}
 
                 {/* Face Lighting Preview */}
                 <g transform="translate(46, 46)">
@@ -1177,6 +1284,21 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
               </h3>
 
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <div className="sm:col-span-2">
+                  <label className="mb-0.5 block text-[11px] font-bold" style={{ color: 'var(--text-muted)' }}>
+                    Jumlah Kamera (1–3 Kamera)
+                  </label>
+                  <select
+                    value={cameraCount}
+                    onChange={(e) => setCameraCount(Number(e.target.value) as 1 | 2 | 3)}
+                    className="themed-card w-full rounded-lg px-2.5 py-1.5 text-xs font-bold outline-none"
+                  >
+                    <option value={1}>1 Kamera (Single Shot)</option>
+                    <option value={2}>2 Kamera (Kamera Utama + Angle B)</option>
+                    <option value={3}>3 Kamera (Wide + Angle B + Close-Up/Detail)</option>
+                  </select>
+                </div>
+
                 <div>
                   <label className="mb-0.5 block text-[11px] font-bold" style={{ color: 'var(--text-muted)' }}>
                     Kamera
