@@ -18,7 +18,18 @@ interface StudioLayoutModalProps {
   onClose: () => void;
 }
 
-type ScenarioType = 'talking_head' | 'product_review' | 'screen_tutorial' | 'daily_vlog';
+type ScenarioType =
+  | 'talking_head'
+  | 'podcast_2'
+  | 'live_commerce'
+  | 'standing_full'
+  | 'product_review'
+  | 'food_beverage'
+  | 'broll_low_angle'
+  | 'screen_tutorial'
+  | 'work_with_me'
+  | 'daily_vlog';
+
 type CameraType = 'phone' | 'webcam' | 'apsc' | 'fullframe';
 type LensType = 'wide' | 'normal' | 'portrait';
 type ApertureType = 'f18' | 'f28' | 'f35';
@@ -26,47 +37,161 @@ type LightGear = 'window' | 'single' | 'dual' | 'three' | 'four';
 type AudioSetup = 'lav_cable' | 'shotgun_cam' | 'usb_desk' | 'wireless';
 type RoomSize = 'small' | 'medium' | 'large';
 type FpsOption = 24 | 30 | 60;
-type DragTarget = 'creator' | 'camera' | 'keyLight' | 'fillLight' | 'rimLight' | 'accentLight';
+type DragTarget =
+  | 'creator'
+  | 'guest'
+  | 'camera'
+  | 'keyLight'
+  | 'fillLight'
+  | 'rimLight'
+  | 'accentLight';
 
 interface Point {
   x: number;
   y: number;
 }
 
-const SCENARIO_INFO: Record<
-  ScenarioType,
-  {
-    label: string;
-    shortTip: string;
-    recommendedLens: LensType;
-    recommendedAudio: AudioSetup;
-    recommendedLight: LightGear;
-  }
-> = {
+interface ScenarioConfig {
+  label: string;
+  category: 'subject' | 'tabletop' | 'environment';
+  idealCamMin: number;
+  idealCamMax: number;
+  idealAngleMin: number;
+  idealAngleMax: number;
+  cameraHeight: string;
+  shortTip: string;
+  recommendedLens: LensType;
+  recommendedAudio: AudioSetup;
+  recommendedLight: LightGear;
+}
+
+const SCENARIO_INFO: Record<ScenarioType, ScenarioConfig> = {
   talking_head: {
-    label: 'Talking Head (Bicara Depan Kamera)',
-    shortTip: 'Kamera sejajar mata, Key Light 45°, jarak latar ≥ 1.4m agar berdimensi.',
+    label: 'Talking Head Klasik',
+    category: 'subject',
+    idealCamMin: 0.8,
+    idealCamMax: 1.25,
+    idealAngleMin: 30,
+    idealAngleMax: 58,
+    cameraHeight: 'Sejajar mata (Eye-Level)',
+    shortTip: 'Kamera sejajar mata (0,8–1,2 m), Key Light serong 45°, jarak latar ≥ 1,4 m.',
     recommendedLens: 'wide',
     recommendedAudio: 'lav_cable',
     recommendedLight: 'three',
   },
-  product_review: {
-    label: 'Review / Demo Produk (Meja & Produk)',
-    shortTip: 'Kamera agak tinggi 30–45° ke meja produk, gunakan f/4.0–f/5.6 agar seluruh produk tajam.',
-    recommendedLens: 'normal',
-    recommendedAudio: 'shotgun_cam',
-    recommendedLight: 'three',
-  },
-  screen_tutorial: {
-    label: 'Tutorial Layar / Edukasi (Laptop/Monitor)',
-    shortTip: 'Key Light di samping monitor (45°) agar layar tidak silau; mic USB dekat mulut 15–20 cm.',
+  podcast_2: {
+    label: 'Podcast / Wawancara 2 Orang',
+    category: 'subject',
+    idealCamMin: 1.1,
+    idealCamMax: 1.8,
+    idealAngleMin: 15,
+    idealAngleMax: 55,
+    cameraHeight: 'Sejajar mata, Wide di tengah',
+    shortTip: 'Dua subjek berhadapan / sudut L di meja; lampu di tengah atas agar wajah keduanya terang merata.',
     recommendedLens: 'wide',
     recommendedAudio: 'usb_desk',
     recommendedLight: 'dual',
   },
+  live_commerce: {
+    label: 'Live Streaming / Live Commerce (9:16)',
+    category: 'subject',
+    idealCamMin: 0.7,
+    idealCamMax: 1.15,
+    idealAngleMin: 0,
+    idealAngleMax: 40,
+    cameraHeight: 'Vertikal 9:16 sejajar mata',
+    shortTip: 'Sisakan area aman (Safe Zone) di bawah untuk kolom komentar & keranjang; pakai lampu depan merata agar fokus produk cepat.',
+    recommendedLens: 'wide',
+    recommendedAudio: 'wireless',
+    recommendedLight: 'single',
+  },
+  standing_full: {
+    label: 'Standing / Full-Body (Outfit & Presentasi)',
+    category: 'subject',
+    idealCamMin: 1.8,
+    idealCamMax: 2.6,
+    idealAngleMin: 25,
+    idealAngleMax: 55,
+    cameraHeight: 'Setinggi dada (Chest-Level)',
+    shortTip: 'Subjek berdiri penuh, jarak kamera 2,0–2,5 m setinggi dada, lampu tinggi ±2 m mengarah melebar ke seluruh tubuh.',
+    recommendedLens: 'wide',
+    recommendedAudio: 'wireless',
+    recommendedLight: 'three',
+  },
+  product_review: {
+    label: 'Unboxing & Demo Produk (45° / Overhead 90°)',
+    category: 'tabletop',
+    idealCamMin: 0.6,
+    idealCamMax: 1.15,
+    idealAngleMin: 95,
+    idealAngleMax: 145,
+    cameraHeight: 'Miring 45° atau Overhead 90° di atas meja',
+    shortTip: 'Softbox dari samping-belakang 45° untuk menghindari silau kemasan + Reflektor Putih di sisi berlawanan.',
+    recommendedLens: 'normal',
+    recommendedAudio: 'shotgun_cam',
+    recommendedLight: 'dual',
+  },
+  food_beverage: {
+    label: 'Kuliner / Makanan & Minuman (F&B)',
+    category: 'tabletop',
+    idealCamMin: 0.55,
+    idealCamMax: 1.1,
+    idealAngleMin: 100,
+    idealAngleMax: 155,
+    cameraHeight: 'Sejajar meja 0°–15° atau Flat-Lay 90°',
+    shortTip: 'Lampu wajib dari belakang-samping (Back-Side Light) untuk memunculkan kilau tekstur makanan & uap panas + Reflektor Putih.',
+    recommendedLens: 'normal',
+    recommendedAudio: 'shotgun_cam',
+    recommendedLight: 'dual',
+  },
+  broll_low_angle: {
+    label: 'B-Roll Produk Sinematik (Low-Angle)',
+    category: 'tabletop',
+    idealCamMin: 0.45,
+    idealCamMax: 0.95,
+    idealAngleMin: 75,
+    idealAngleMax: 110,
+    cameraHeight: 'Menempel permukaan meja, mendongak tipis',
+    shortTip: 'Kamera menempel meja mendongak ke produk; lampu tunggal dari samping 90° (Side Light) dengan latar gelap untuk siluet.',
+    recommendedLens: 'portrait',
+    recommendedAudio: 'shotgun_cam',
+    recommendedLight: 'single',
+  },
+  screen_tutorial: {
+    label: 'Tutorial Layar / Screen Recording + Facecam',
+    category: 'environment',
+    idealCamMin: 0.55,
+    idealCamMax: 1.0,
+    idealAngleMin: 30,
+    idealAngleMax: 60,
+    cameraHeight: 'Di sudut monitor (serong 30° dari wajah)',
+    shortTip: 'Kamera HP/webcam di sudut monitor serong 30° agar tetap alami saat menatap layar; Key Light di samping agar layar tidak silau.',
+    recommendedLens: 'wide',
+    recommendedAudio: 'usb_desk',
+    recommendedLight: 'dual',
+  },
+  work_with_me: {
+    label: 'Work With Me / BTS (Over-the-Shoulder)',
+    category: 'environment',
+    idealCamMin: 0.9,
+    idealCamMax: 1.8,
+    idealAngleMin: 35,
+    idealAngleMax: 120,
+    cameraHeight: 'Di belakang bahu / sudut ruangan (Wide)',
+    shortTip: 'Kamera di belakang bahu kreator merekam aktivitas kerja natural tanpa menatap lensa; pakai cahaya jendela samping / lampu hangat.',
+    recommendedLens: 'wide',
+    recommendedAudio: 'usb_desk',
+    recommendedLight: 'window',
+  },
   daily_vlog: {
-    label: 'Vlog / Aktivitas Harian (Dinamis)',
-    shortTip: 'Lensa Wide (1x), menghadap sumber cahaya 45°, gunakan Mic Wireless / Shotgun tanpa kabel panjang.',
+    label: 'Vlog / Aktivitas Harian (Dynamic / Moving)',
+    category: 'environment',
+    idealCamMin: 0.5,
+    idealCamMax: 0.85,
+    idealAngleMin: 15,
+    idealAngleMax: 55,
+    cameraHeight: 'Jarak lengan / Gimbal (50–70 cm)',
+    shortTip: 'Tanpa tripod statis; hadapkan wajah ke cahaya alami (jendela/matahari 45°), pakai lensa Wide (1x) + Mic Wireless.',
     recommendedLens: 'wide',
     recommendedAudio: 'wireless',
     recommendedLight: 'window',
@@ -79,23 +204,23 @@ const ROOM_DIMS: Record<RoomSize, { label: string; w: number; h: number }> = {
   large: { label: 'Lega (4.0m × 4.5m)', w: 4.0, h: 4.5 },
 };
 
-const LENS_INFO: Record<LensType, { label: string; minDist: number; maxDist: number; fovDeg: number }> = {
-  wide: { label: 'Wide (HP 1x / 16–24mm)', minDist: 0.6, maxDist: 1.3, fovDeg: 68 },
-  normal: { label: 'Normal (35mm)', minDist: 0.8, maxDist: 1.6, fovDeg: 48 },
-  portrait: { label: 'Portrait (50mm / HP 2x)', minDist: 1.1, maxDist: 2.2, fovDeg: 34 },
+const LENS_INFO: Record<LensType, { label: string; fovDeg: number }> = {
+  wide: { label: 'Wide (HP 1x / 16–24mm)', fovDeg: 68 },
+  normal: { label: 'Normal (35mm)', fovDeg: 48 },
+  portrait: { label: 'Portrait (50mm / HP 2x)', fovDeg: 34 },
 };
 
 const AUDIO_INFO: Record<AudioSetup, { label: string; cableTip: string; distance: string }> = {
   lav_cable: {
     label: 'Mic Kabel Clip-On (3.5mm / Type-C)',
     cableTip:
-      'Jalur kabel 1.5–2m lewat bawah baju & lantai ke kamera/HP. Sisakan lengkungan agar tidak ketarik, jauhkan dari kabel listrik AC.',
+      'Jalur kabel 1.5–2m lewat bawah baju & lantai ke kamera/HP. Sisakan lengkungan agar tidak ketarik & jauhkan dari kabel listrik AC.',
     distance: '15 cm di dada',
   },
   shotgun_cam: {
     label: 'Shotgun Mic di Kamera (Kabel TRS)',
     cableTip:
-      'Kabel TRS pendek ke port mic kamera/HP. Pastikan jarak kamera ≤ 1.2m agar suara tetap padat tanpa gema.',
+      'Kabel TRS pendek ke port mic kamera/HP. Jaga jarak kamera ≤ 1.2m agar suara tetap padat tanpa gema.',
     distance: 'Sesuai jarak kamera',
   },
   usb_desk: {
@@ -107,7 +232,7 @@ const AUDIO_INFO: Record<AudioSetup, { label: string; cableTip: string; distance
   wireless: {
     label: 'Mic Wireless (Clip-On Tanpa Kabel Panjang)',
     cableTip:
-      'Receiver di kamera lewat kabel TRS pendek; transmitter di kerah. Ideal untuk aktivitas bergerak/vlog.',
+      'Receiver menempel di kamera lewat kabel TRS pendek; transmitter di kerah. Bebas bergerak tanpa risiko kabel tersangkut.',
     distance: '15 cm di kerah',
   },
 };
@@ -134,6 +259,7 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
   const [fps, setFps] = useState<FpsOption>(30);
 
   const [creator, setCreator] = useState<Point>({ x: 0.52, y: 0.48 });
+  const [guest, setGuest] = useState<Point>({ x: 0.68, y: 0.46 });
   const [camera, setCamera] = useState<Point>({ x: 0.52, y: 0.80 });
   const [keyLight, setKeyLight] = useState<Point>({ x: 0.22, y: 0.70 });
   const [fillLight, setFillLight] = useState<Point>({ x: 0.82, y: 0.68 });
@@ -150,48 +276,89 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
   const hasAccent = lightGear === 'dual' || lightGear === 'four';
 
   const applyPresetPositions = (targetScenario: ScenarioType, targetRoom: RoomSize) => {
-    if (targetScenario === 'product_review') {
-      setCreator({ x: 0.50, y: 0.38 });
-      setCamera({ x: 0.50, y: 0.72 });
-      setKeyLight({ x: 0.20, y: 0.58 });
-      setFillLight({ x: 0.80, y: 0.58 });
-      setRimLight({ x: 0.25, y: 0.18 });
-      setAccentLight({ x: 0.80, y: 0.16 });
-      return;
-    }
-    if (targetScenario === 'screen_tutorial') {
-      setCreator({ x: 0.50, y: 0.36 });
-      setCamera({ x: 0.64, y: 0.64 });
-      setKeyLight({ x: 0.18, y: 0.58 });
-      setFillLight({ x: 0.82, y: 0.58 });
-      setRimLight({ x: 0.22, y: 0.16 });
-      setAccentLight({ x: 0.82, y: 0.16 });
-      return;
-    }
-    if (targetScenario === 'daily_vlog') {
-      setCreator({ x: 0.54, y: 0.52 });
-      setCamera({ x: 0.54, y: 0.76 });
-      setKeyLight({ x: 0.26, y: 0.74 });
-      setFillLight({ x: 0.82, y: 0.70 });
-      setRimLight({ x: 0.24, y: 0.24 });
-      setAccentLight({ x: 0.80, y: 0.20 });
-      return;
-    }
-    // talking_head
-    if (targetRoom === 'small') {
-      setCreator({ x: 0.56, y: 0.56 });
-      setCamera({ x: 0.82, y: 0.84 });
-      setKeyLight({ x: 0.34, y: 0.84 });
-      setFillLight({ x: 0.86, y: 0.50 });
-      setRimLight({ x: 0.24, y: 0.30 });
-      setAccentLight({ x: 0.16, y: 0.16 });
-    } else {
-      setCreator({ x: 0.52, y: 0.48 });
-      setCamera({ x: 0.52, y: 0.82 });
-      setKeyLight({ x: 0.22, y: 0.72 });
-      setFillLight({ x: 0.82, y: 0.70 });
-      setRimLight({ x: 0.22, y: 0.20 });
-      setAccentLight({ x: 0.82, y: 0.18 });
+    switch (targetScenario) {
+      case 'podcast_2':
+        setCreator({ x: 0.34, y: 0.44 });
+        setGuest({ x: 0.66, y: 0.44 });
+        setCamera({ x: 0.50, y: 0.82 });
+        setKeyLight({ x: 0.50, y: 0.66 });
+        setFillLight({ x: 0.20, y: 0.66 });
+        setRimLight({ x: 0.80, y: 0.22 });
+        setAccentLight({ x: 0.50, y: 0.16 });
+        break;
+      case 'live_commerce':
+        setCreator({ x: 0.50, y: 0.48 });
+        setCamera({ x: 0.50, y: 0.76 });
+        setKeyLight({ x: 0.42, y: 0.72 });
+        setFillLight({ x: 0.78, y: 0.68 });
+        setRimLight({ x: 0.24, y: 0.22 });
+        setAccentLight({ x: 0.80, y: 0.18 });
+        break;
+      case 'standing_full':
+        setCreator({ x: 0.50, y: 0.24 });
+        setCamera({ x: 0.50, y: 0.86 });
+        setKeyLight({ x: 0.22, y: 0.58 });
+        setFillLight({ x: 0.78, y: 0.58 });
+        setRimLight({ x: 0.22, y: 0.14 });
+        setAccentLight({ x: 0.82, y: 0.14 });
+        break;
+      case 'product_review':
+      case 'food_beverage':
+        setCreator({ x: 0.50, y: 0.38 });
+        setCamera({ x: 0.50, y: 0.70 });
+        setKeyLight({ x: 0.22, y: 0.24 }); // Back-side 45°
+        setFillLight({ x: 0.80, y: 0.54 });
+        setRimLight({ x: 0.22, y: 0.56 });
+        setAccentLight({ x: 0.80, y: 0.18 });
+        break;
+      case 'broll_low_angle':
+        setCreator({ x: 0.50, y: 0.44 });
+        setCamera({ x: 0.50, y: 0.72 });
+        setKeyLight({ x: 0.18, y: 0.44 }); // 90° Side Light
+        setFillLight({ x: 0.82, y: 0.54 });
+        setRimLight({ x: 0.22, y: 0.20 });
+        setAccentLight({ x: 0.82, y: 0.18 });
+        break;
+      case 'screen_tutorial':
+        setCreator({ x: 0.50, y: 0.36 });
+        setCamera({ x: 0.66, y: 0.64 }); // 30° monitor corner
+        setKeyLight({ x: 0.18, y: 0.58 });
+        setFillLight({ x: 0.82, y: 0.58 });
+        setRimLight({ x: 0.22, y: 0.16 });
+        setAccentLight({ x: 0.82, y: 0.16 });
+        break;
+      case 'work_with_me':
+        setCreator({ x: 0.50, y: 0.52 });
+        setCamera({ x: 0.24, y: 0.78 }); // Over-the-shoulder / corner
+        setKeyLight({ x: 0.82, y: 0.42 }); // Side window / warm lamp
+        setFillLight({ x: 0.20, y: 0.50 });
+        setRimLight({ x: 0.76, y: 0.20 });
+        setAccentLight({ x: 0.82, y: 0.16 });
+        break;
+      case 'daily_vlog':
+        setCreator({ x: 0.52, y: 0.50 });
+        setCamera({ x: 0.52, y: 0.70 }); // Arm's length 50-70cm
+        setKeyLight({ x: 0.28, y: 0.72 });
+        setFillLight({ x: 0.82, y: 0.70 });
+        setRimLight({ x: 0.24, y: 0.24 });
+        setAccentLight({ x: 0.80, y: 0.20 });
+        break;
+      default:
+        if (targetRoom === 'small') {
+          setCreator({ x: 0.56, y: 0.56 });
+          setCamera({ x: 0.82, y: 0.84 });
+          setKeyLight({ x: 0.34, y: 0.84 });
+          setFillLight({ x: 0.86, y: 0.50 });
+          setRimLight({ x: 0.24, y: 0.30 });
+          setAccentLight({ x: 0.16, y: 0.16 });
+        } else {
+          setCreator({ x: 0.52, y: 0.48 });
+          setCamera({ x: 0.52, y: 0.82 });
+          setKeyLight({ x: 0.22, y: 0.72 });
+          setFillLight({ x: 0.82, y: 0.70 });
+          setRimLight({ x: 0.22, y: 0.20 });
+          setAccentLight({ x: 0.82, y: 0.18 });
+        }
     }
   };
 
@@ -223,7 +390,6 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
     while (diffRad > Math.PI) diffRad -= Math.PI * 2;
     while (diffRad < -Math.PI) diffRad += Math.PI * 2;
     const keyAngleDeg = Math.round(Math.abs((diffRad * 180) / Math.PI));
-    const keySide: 'kiri' | 'kanan' = diffRad >= 0 ? 'kiri' : 'kanan';
 
     const backDirX = -dxCam / (camDist || 1);
     const backDirY = -dyCam / (camDist || 1);
@@ -239,75 +405,48 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
     let score = 100;
     const tips: { ok: boolean; text: string }[] = [];
 
-    if (keyAngleDeg >= 30 && keyAngleDeg <= 58) {
+    // 1. Key Light evaluation tailored to scenario
+    if (keyAngleDeg >= scenarioInfo.idealAngleMin && keyAngleDeg <= scenarioInfo.idealAngleMax) {
       tips.push({
         ok: true,
-        text: `Key Light ${keyAngleDeg}° (${keySide}) — Pencahayaan 45° ideal & wajah/objek berdimensi.`,
+        text: `Sudut cahaya ${keyAngleDeg}° sangat sesuai untuk ${scenarioInfo.label}!`,
       });
-    } else if (keyAngleDeg < 30) {
-      score -= 15;
+    } else {
+      score -= 18;
       tips.push({
         ok: false,
-        text: `Key Light ${keyAngleDeg}° terlalu lurus dari depan (flat / memantul di produk & layar). Geser ke samping 35°–50°.`,
+        text: `Sudut cahaya ${keyAngleDeg}° belum ideal untuk skenario ini (target: ${scenarioInfo.idealAngleMin}°–${scenarioInfo.idealAngleMax}°). Geser lampu atau klik "Posisi Terbaik Otomatis".`,
       });
-    } else if (keyAngleDeg <= 95) {
+    }
+
+    // 2. Camera Distance evaluation tailored to scenario
+    if (camDist >= scenarioInfo.idealCamMin && camDist <= scenarioInfo.idealCamMax) {
+      tips.push({
+        ok: true,
+        text: `Jarak kamera ${camDist.toFixed(2)} m ideal (${scenarioInfo.cameraHeight}).`,
+      });
+    } else if (camDist < scenarioInfo.idealCamMin) {
+      score -= 16;
+      tips.push({
+        ok: false,
+        text: `Kamera terlalu dekat (${camDist.toFixed(2)} m). Target skenario ini: ${scenarioInfo.idealCamMin}–${scenarioInfo.idealCamMax} m.`,
+      });
+    } else {
       score -= 12;
       tips.push({
         ok: false,
-        text: `Key Light ${keyAngleDeg}° agak menyamping. Geser sedikit ke arah kamera agar sisi gelap tidak terlalu keras.`,
-      });
-    } else {
-      score -= 35;
-      tips.push({
-        ok: false,
-        text: `Key Light ${keyAngleDeg}° ada di belakang (Backlight)! Pindahkan ke depan-samping 45°.`,
+        text: `Kamera agak jauh (${camDist.toFixed(2)} m). Target skenario ini: ${scenarioInfo.idealCamMin}–${scenarioInfo.idealCamMax} m.`,
       });
     }
 
-    const cropFactor = cameraType === 'apsc' ? 1.25 : 1.0;
-    const idealMin = Number((lens.minDist * cropFactor).toFixed(2));
-    const idealMax = Number((lens.maxDist * cropFactor).toFixed(2));
-
-    if (camDist >= idealMin && camDist <= idealMax) {
-      tips.push({ ok: true, text: `Jarak kamera ${camDist.toFixed(2)} m pas untuk ${lens.label}.` });
-    } else if (camDist < idealMin) {
-      score -= 18;
-      tips.push({ ok: false, text: `Kamera terlalu dekat (${camDist.toFixed(2)} m). Mundurkan ke minimal ${idealMin} m.` });
-    } else {
-      score -= 10;
-      tips.push({ ok: false, text: `Kamera agak jauh (${camDist.toFixed(2)} m). Dekatkan ke ${idealMin}–${idealMax} m.` });
-    }
-
-    if (bgDepth >= 1.3 || scenario === 'daily_vlog') {
-      tips.push({
-        ok: true,
-        text:
-          scenario === 'daily_vlog'
-            ? 'Mode Vlog: Gunakan lensa Wide (1x) + aktifkan Stabilizer agar gambar halus saat bergerak.'
-            : `Jarak latar ${bgDepth.toFixed(2)} m — Ruang terasa dalam & bebas bayangan tembok.`,
-      });
-    } else {
-      score -= 15;
-      tips.push({
-        ok: false,
-        text: `Jarak latar ${bgDepth.toFixed(2)} m agak mepet dinding. Klik "Posisi Terbaik Otomatis" agar lebih lega.`,
-      });
-    }
-
-    // Scenario-specific crucial tip
-    tips.push({ ok: true, text: `${scenarioInfo.shortTip}` });
+    // 3. Scenario key tip & audio
+    tips.push({ ok: true, text: scenarioInfo.shortTip });
 
     if (scenario === 'daily_vlog' && audioSetup === 'lav_cable') {
       score -= 10;
       tips.push({
         ok: false,
-        text: 'Mode Vlog dengan kabel panjang rawan tersangkut saat bergerak. Disarankan Mic Wireless atau Shotgun di kamera.',
-      });
-    } else if (audioSetup === 'shotgun_cam' && camDist > 1.35) {
-      score -= 10;
-      tips.push({
-        ok: false,
-        text: `Mic di kamera berjarak ${camDist.toFixed(2)} m terlalu jauh. Dekatkan ≤ 1.2 m atau pakai Mic Kabel/Wireless.`,
+        text: 'Mode Vlog dengan kabel panjang rawan tersangkut. Disarankan Mic Wireless atau Shotgun di kamera.',
       });
     } else {
       tips.push({ ok: true, text: `Audio (${audioInfo.distance}): ${audioInfo.cableTip}` });
@@ -315,7 +454,7 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
 
     score = Math.max(15, Math.min(100, score));
     return { camDist, bgDepth, keyAngleDeg, diffRad, score, tips };
-  }, [creator, camera, keyLight, room, lens, cameraType, audioSetup, audioInfo, scenario, scenarioInfo]);
+  }, [creator, camera, keyLight, room, audioSetup, audioInfo, scenario, scenarioInfo]);
 
   const handlePointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
     if (!dragging || !svgRef.current) return;
@@ -326,6 +465,7 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
     const ny = clamp01((py - PAD) / INNER_H);
 
     if (dragging === 'creator') setCreator({ x: nx, y: ny });
+    if (dragging === 'guest') setGuest({ x: nx, y: ny });
     if (dragging === 'camera') setCamera({ x: nx, y: ny });
     if (dragging === 'keyLight') setKeyLight({ x: nx, y: ny });
     if (dragging === 'fillLight') setFillLight({ x: nx, y: ny });
@@ -336,6 +476,7 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
   if (!open) return null;
 
   const cPx = toPx(creator);
+  const gPx = toPx(guest);
   const camPx = toPx(camera);
   const keyPx = toPx(keyLight);
   const fillPx = toPx(fillLight);
@@ -344,17 +485,34 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
 
   const deg = (rad: number) => (rad * 180) / Math.PI;
   const camToCreator = Math.atan2(cPx.y - camPx.y, cPx.x - camPx.x);
-  const creatorFacingDeg = deg(Math.atan2(camPx.y - cPx.y, camPx.x - cPx.x)) + 90;
+  // In Work With Me (over-the-shoulder), creator faces away toward desk (top), not camera
+  const creatorFacingDeg =
+    scenario === 'work_with_me'
+      ? 0
+      : deg(Math.atan2(camPx.y - cPx.y, camPx.x - cPx.x)) + 90;
+  const guestFacingDeg = deg(Math.atan2(camPx.y - gPx.y, camPx.x - gPx.x)) + 90;
   const keyAngleToCreator = deg(Math.atan2(cPx.y - keyPx.y, cPx.x - keyPx.x)) + 90;
   const fillAngleToCreator = deg(Math.atan2(cPx.y - fillPx.y, cPx.x - fillPx.x)) + 90;
   const rimAngleToCreator = deg(Math.atan2(cPx.y - rimPx.y, cPx.x - rimPx.x)) + 90;
 
-  // Prop position in front of creator (table/product or laptop/monitor)
-  const propDistPx = 42;
-  const propAngle = Math.atan2(camPx.y - cPx.y, camPx.x - cPx.x);
+  const isTabletop =
+    scenario === 'product_review' ||
+    scenario === 'food_beverage' ||
+    scenario === 'broll_low_angle';
+  const hasReflector = scenario === 'product_review' || scenario === 'food_beverage';
+
+  // Prop in front of creator
+  const propAngle =
+    scenario === 'work_with_me'
+      ? -Math.PI / 2
+      : Math.atan2(camPx.y - cPx.y, camPx.x - cPx.x);
   const propPx = {
-    x: cPx.x + Math.cos(propAngle) * propDistPx,
-    y: cPx.y + Math.sin(propAngle) * propDistPx,
+    x: cPx.x + Math.cos(propAngle) * 42,
+    y: cPx.y + Math.sin(propAngle) * 42,
+  };
+  const reflectorPx = {
+    x: cPx.x + 68,
+    y: cPx.y + 18,
   };
 
   const fovHalfRad = ((lens.fovDeg / 2) * Math.PI) / 180;
@@ -387,8 +545,8 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
 
   const shutter = fps === 24 ? '1/50s' : fps === 30 ? '1/60s' : '1/120s';
   const recAperture =
-    scenario === 'product_review' && cameraType !== 'phone' && cameraType !== 'webcam'
-      ? 'f/4.0 – f/5.6 (seluruh produk tajam)'
+    isTabletop && cameraType !== 'phone' && cameraType !== 'webcam'
+      ? 'f/4.0 – f/5.6 (seluruh produk/hidangan tajam)'
       : cameraType === 'phone' || cameraType === 'webcam'
         ? 'Otomatis (AE/AF Lock)'
         : aperture === 'f18'
@@ -405,7 +563,8 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
 
   const faceLightX = 50 - Math.sin(metrics.diffRad) * 38;
   const faceLightY = 50 - Math.cos(metrics.diffRad) * 28;
-  const isBacklit = metrics.keyAngleDeg > 105;
+  const isBacklit =
+    scenarioInfo.category === 'subject' && metrics.keyAngleDeg > 105;
 
   return (
     <div
@@ -413,7 +572,7 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
       onClick={onClose}
     >
       <div
-        className="themed-card flex max-h-[92vh] w-full max-w-[1200px] flex-col overflow-hidden rounded-2xl shadow-2xl"
+        className="themed-card flex max-h-[92vh] w-full max-w-[1220px] flex-col overflow-hidden rounded-2xl shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -424,10 +583,10 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
           <div>
             <h2 className="flex items-center gap-2 text-base font-extrabold" style={{ color: 'var(--accent)' }}>
               <Camera className="h-5 w-5" />
-              Simulator Studio: Jenis Konten, Kamera, 1–4 Lampu &amp; Kabel Audio
+              Perencana Studio: 10 Template Syuting, 1–4 Lampu &amp; Kabel Audio
             </h2>
             <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-              Pilih jenis konten lalu geser <b>Kreator</b>, <b>Kamera</b>, atau <b>Lampu</b> di denah ({format === 'short_9_16' ? 'Short 9:16' : 'YouTube 16:9'}).
+              Pilih jenis konten lalu geser elemen di denah untuk posisi terbaik ({format === 'short_9_16' ? 'Short 9:16' : 'YouTube 16:9'}).
             </p>
           </div>
           <button
@@ -513,7 +672,7 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
                   width={INNER_W}
                   height={INNER_H}
                   rx={14}
-                  fill="rgba(148,163,184,0.09)"
+                  fill={scenario === 'broll_low_angle' ? 'rgba(15,23,42,0.22)' : 'rgba(148,163,184,0.09)'}
                   stroke="var(--border-col)"
                   strokeWidth={2.5}
                 />
@@ -529,7 +688,7 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
                   {scenarioInfo.label} ({room.w.toFixed(1)} m × {room.h.toFixed(1)} m)
                 </text>
                 <text x={SVG_W / 2} y={SVG_H - 10} textAnchor="middle" fontSize="10" fill="var(--text-muted)">
-                  Geser Kreator / Kamera / Lampu untuk melihat perubahan cahaya &amp; jarak
+                  {scenarioInfo.cameraHeight} • Geser ikon untuk simulasi
                 </text>
 
                 {/* Light Cones */}
@@ -554,23 +713,57 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
                   {metrics.camDist.toFixed(2)}m
                 </text>
 
-                {/* Scenario Prop: Table + Product OR Desk + Monitor */}
-                {scenario === 'product_review' && (
-                  <g transform={`translate(${propPx.x}, ${propPx.y}) rotate(${creatorFacingDeg})`} pointerEvents="none">
-                    <rect x={-26} y={-11} width={52} height={22} rx={5} fill="#cbd5e1" stroke="#475569" strokeWidth={1.8} />
-                    <rect x={-8} y={-6} width={16} height={12} rx={3} fill="#f59e0b" stroke="#ffffff" strokeWidth={1.2} />
-                    <text y={21} textAnchor="middle" fontSize="9" fontWeight="800" fill="var(--text-main)">
-                      Meja &amp; Produk
+                {/* Podcast Table */}
+                {scenario === 'podcast_2' && (
+                  <g transform={`translate(${(cPx.x + gPx.x) / 2}, ${(cPx.y + gPx.y) / 2 + 16})`} pointerEvents="none">
+                    <rect x={-52} y={-10} width={104} height={20} rx={6} fill="#cbd5e1" stroke="#475569" strokeWidth={1.6} />
+                    <text y={3} textAnchor="middle" fontSize="8.5" fontWeight="800" fill="#1e293b">
+                      Meja Podcast
                     </text>
                   </g>
                 )}
 
-                {scenario === 'screen_tutorial' && (
-                  <g transform={`translate(${propPx.x}, ${propPx.y}) rotate(${creatorFacingDeg})`} pointerEvents="none">
+                {/* Tabletop Props (Product / F&B / B-Roll) */}
+                {isTabletop && (
+                  <g transform={`translate(${propPx.x}, ${propPx.y})`} pointerEvents="none">
+                    <rect x={-28} y={-12} width={56} height={24} rx={5} fill="#cbd5e1" stroke="#475569" strokeWidth={1.8} />
+                    <circle cx={0} cy={0} r={6} fill={scenario === 'food_beverage' ? '#ef4444' : '#f59e0b'} stroke="#ffffff" strokeWidth={1.2} />
+                    <text y={22} textAnchor="middle" fontSize="9" fontWeight="800" fill="var(--text-main)">
+                      {scenario === 'food_beverage' ? 'Meja Hidangan' : 'Meja & Produk'}
+                    </text>
+                  </g>
+                )}
+
+                {/* White Reflector Prop */}
+                {hasReflector && (
+                  <g transform={`translate(${reflectorPx.x}, ${reflectorPx.y}) rotate(-25)`} pointerEvents="none">
+                    <rect x={-4} y={-20} width={8} height={40} rx={3} fill="#ffffff" stroke="#0284c7" strokeWidth={2} />
+                    <text x={14} y={4} fontSize="9" fontWeight="800" fill="#0284c7" transform="rotate(25)">
+                      Reflektor Putih
+                    </text>
+                  </g>
+                )}
+
+                {/* Monitor / Laptop Prop */}
+                {(scenario === 'screen_tutorial' || scenario === 'work_with_me') && (
+                  <g transform={`translate(${propPx.x}, ${propPx.y})`} pointerEvents="none">
                     <rect x={-28} y={-11} width={56} height={22} rx={5} fill="#cbd5e1" stroke="#475569" strokeWidth={1.8} />
                     <rect x={-16} y={-5} width={32} height={6} rx={2} fill="#0284c7" stroke="#ffffff" strokeWidth={1.2} />
                     <text y={21} textAnchor="middle" fontSize="9" fontWeight="800" fill="var(--text-main)">
                       Meja &amp; Monitor
+                    </text>
+                  </g>
+                )}
+
+                {/* Live Commerce 9:16 Safe Zone Indicator */}
+                {scenario === 'live_commerce' && (
+                  <g transform="translate(345, 48)" pointerEvents="none">
+                    <rect width={88} height={44} rx={8} fill="var(--surface)" stroke="#ec4899" strokeWidth={1.5} />
+                    <text x={44} y={17} textAnchor="middle" fontSize="9" fontWeight="800" fill="#db2777">
+                      Safe Zone 9:16
+                    </text>
+                    <text x={44} y={32} textAnchor="middle" fontSize="8" fill="var(--text-muted)">
+                      Bawah = Komentar
                     </text>
                   </g>
                 )}
@@ -687,6 +880,28 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
                   </text>
                 </g>
 
+                {/* Guest (Subjek 2 for Podcast) */}
+                {scenario === 'podcast_2' && (
+                  <g
+                    transform={`translate(${gPx.x}, ${gPx.y})`}
+                    style={{ cursor: 'grab' }}
+                    filter="url(#softShadow)"
+                    onPointerDown={(e) => {
+                      e.currentTarget.setPointerCapture(e.pointerId);
+                      setDragging('guest');
+                    }}
+                  >
+                    <g transform={`rotate(${guestFacingDeg})`}>
+                      <rect x={-19} y={-8} width={38} height={16} rx={8} fill="#0284c7" stroke="#ffffff" strokeWidth={2} />
+                      <polygon points="-4,-10 4,-10 0,-16" fill="#38bdf8" stroke="#ffffff" strokeWidth={1.2} />
+                      <circle cx={0} cy={-1} r={9.5} fill="#f8fafc" stroke="#0284c7" strokeWidth={2} />
+                    </g>
+                    <text y={29} textAnchor="middle" fontSize="10" fontWeight="800" fill="var(--text-main)">
+                      Tamu (Geser)
+                    </text>
+                  </g>
+                )}
+
                 {/* Creator */}
                 <g
                   transform={`translate(${cPx.x}, ${cPx.y})`}
@@ -733,7 +948,7 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
                   <rect x={-4} y={-4} width={66} height={74} rx={10} fill="var(--surface)" stroke="var(--border-col)" />
                   <circle cx={29} cy={26} r={19} fill="url(#facePreviewGrad)" stroke="var(--border-col)" />
                   <text x={29} y={59} textAnchor="middle" fontSize="9" fontWeight="700" fill="var(--text-muted)">
-                    Efek Wajah
+                    Efek Cahaya
                   </text>
                 </g>
               </svg>
@@ -762,23 +977,35 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
             </div>
           </div>
 
-          {/* RIGHT: Scenario, Gear, 1-4 Lights, Audio Cable, Settings */}
+          {/* RIGHT: 10 Categorized Scenarios, Gear, 1-4 Lights, Audio Cable, Settings */}
           <div className="flex flex-col gap-3 lg:col-span-5">
-            {/* Scenario Selector */}
+            {/* 10 Categorized Scenarios */}
             <div className="themed-sub space-y-2 rounded-2xl p-3.5">
               <h3 className="flex items-center gap-1.5 text-xs font-extrabold uppercase" style={{ color: 'var(--gold)' }}>
                 <Clapperboard className="h-3.5 w-3.5" />
-                Jenis Konten / Skenario Syuting
+                10 Template Skenario Syuting (3 Kategori)
               </h3>
               <select
                 value={scenario}
                 onChange={(e) => handleScenarioChange(e.target.value as ScenarioType)}
                 className="themed-card w-full rounded-lg px-2.5 py-2 text-xs font-bold outline-none"
               >
-                <option value="talking_head">Talking Head (Bicara Depan Kamera)</option>
-                <option value="product_review">Review atau Demo Produk (Meja / Produk)</option>
-                <option value="screen_tutorial">Tutorial Layar / Edukasi (Monitor / Laptop)</option>
-                <option value="daily_vlog">Vlog / Aktivitas Harian (Dinamis)</option>
+                <optgroup label="1. Fokus Wajah & Bicara">
+                  <option value="talking_head">Talking Head Klasik (Eye-Level)</option>
+                  <option value="podcast_2">Podcast / Wawancara 2 Orang</option>
+                  <option value="live_commerce">Live Streaming / Live Commerce (9:16)</option>
+                  <option value="standing_full">Standing / Full-Body (Outfit &amp; Presentasi)</option>
+                </optgroup>
+                <optgroup label="2. Fokus Meja & Produk">
+                  <option value="product_review">Unboxing &amp; Demo Produk (45° / Overhead)</option>
+                  <option value="food_beverage">Kuliner / Makanan &amp; Minuman (F&amp;B)</option>
+                  <option value="broll_low_angle">B-Roll Produk Sinematik (Low-Angle)</option>
+                </optgroup>
+                <optgroup label="3. Aktivitas, Layar & Ruang">
+                  <option value="screen_tutorial">Tutorial Layar / Screen Recording + Facecam</option>
+                  <option value="work_with_me">Work With Me / BTS (Over-the-Shoulder)</option>
+                  <option value="daily_vlog">Vlog / Aktivitas Harian (Moving / Gimbal)</option>
+                </optgroup>
               </select>
             </div>
 
@@ -909,16 +1136,16 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
               </h3>
               <div className="space-y-1.5">
                 <div className="themed-card flex justify-between gap-2 rounded-lg px-2.5 py-1.5">
+                  <span style={{ color: 'var(--text-muted)' }}>Posisi Kamera</span>
+                  <strong className="text-right">{scenarioInfo.cameraHeight}</strong>
+                </div>
+                <div className="themed-card flex justify-between gap-2 rounded-lg px-2.5 py-1.5">
                   <span style={{ color: 'var(--text-muted)' }}>Shutter Speed (180°)</span>
                   <strong>{shutter}</strong>
                 </div>
                 <div className="themed-card flex justify-between gap-2 rounded-lg px-2.5 py-1.5">
                   <span style={{ color: 'var(--text-muted)' }}>Aperture</span>
                   <strong className="text-right">{recAperture}</strong>
-                </div>
-                <div className="themed-card flex justify-between gap-2 rounded-lg px-2.5 py-1.5">
-                  <span style={{ color: 'var(--text-muted)' }}>ISO Aman</span>
-                  <strong>100 – 800</strong>
                 </div>
                 <div className="themed-card flex justify-between gap-2 rounded-lg px-2.5 py-1.5">
                   <span style={{ color: 'var(--text-muted)' }}>White Balance</span>
