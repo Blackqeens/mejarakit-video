@@ -407,6 +407,10 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
     const dyKey = (keyLight.y - creator.y) * room.h;
     const keyDist = Math.hypot(dxKey, dyKey);
 
+    const fillDist = Math.hypot((fillLight.x - creator.x) * room.w, (fillLight.y - creator.y) * room.h);
+    const rimDist = Math.hypot((rimLight.x - creator.x) * room.w, (rimLight.y - creator.y) * room.h);
+    const accDist = Math.hypot((accentLight.x - creator.x) * room.w, (accentLight.y - creator.y) * room.h);
+
     const camAngle = Math.atan2(dyCam, dxCam);
     const keyAngle = Math.atan2(dyKey, dxKey);
     let diffRad = keyAngle - camAngle;
@@ -476,8 +480,8 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
     }
 
     score = Math.max(15, Math.min(100, score));
-    return { camDist, keyDist, bgDepth, keyAngleDeg, diffRad, score, tips };
-  }, [creator, camera, keyLight, room, audioSetup, audioInfo, scenario, scenarioInfo]);
+    return { camDist, keyDist, fillDist, rimDist, accDist, bgDepth, keyAngleDeg, diffRad, score, tips };
+  }, [creator, camera, keyLight, fillLight, rimLight, accentLight, room, audioSetup, audioInfo, scenario, scenarioInfo]);
 
   const handlePointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
     if (!dragging || !svgRef.current) return;
@@ -751,8 +755,35 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
 
                 <line x1={keyPx.x} y1={keyPx.y} x2={cPx.x} y2={cPx.y} stroke="#ca8a04" strokeWidth={1} strokeDasharray="3 4" opacity={0.35} pointerEvents="none" />
                 <text x={(keyPx.x + cPx.x) / 2 - 14} y={(keyPx.y + cPx.y) / 2 - 4} fontSize="9.5" fontWeight="700" fill="#ca8a04" opacity={0.6}>
-                  {metrics.keyDist.toFixed(2)}m
+                  Key: {metrics.keyDist.toFixed(2)}m
                 </text>
+
+                {hasFill && (
+                  <>
+                    <line x1={fillPx.x} y1={fillPx.y} x2={cPx.x} y2={cPx.y} stroke="#0284c7" strokeWidth={1} strokeDasharray="3 4" opacity={0.3} pointerEvents="none" />
+                    <text x={(fillPx.x + cPx.x) / 2 + 6} y={(fillPx.y + cPx.y) / 2 - 4} fontSize="9" fontWeight="700" fill="#0284c7" opacity={0.55}>
+                      Fill: {metrics.fillDist.toFixed(2)}m
+                    </text>
+                  </>
+                )}
+
+                {hasRim && (
+                  <>
+                    <line x1={rimPx.x} y1={rimPx.y} x2={cPx.x} y2={cPx.y} stroke="#8b5cf6" strokeWidth={1} strokeDasharray="3 4" opacity={0.3} pointerEvents="none" />
+                    <text x={(rimPx.x + cPx.x) / 2 - 18} y={(rimPx.y + cPx.y) / 2 - 4} fontSize="9" fontWeight="700" fill="#8b5cf6" opacity={0.55}>
+                      Rim: {metrics.rimDist.toFixed(2)}m
+                    </text>
+                  </>
+                )}
+
+                {hasAccent && (
+                  <>
+                    <line x1={accPx.x} y1={accPx.y} x2={cPx.x} y2={cPx.y} stroke="#d97706" strokeWidth={1} strokeDasharray="3 4" opacity={0.28} pointerEvents="none" />
+                    <text x={(accPx.x + cPx.x) / 2 + 6} y={(accPx.y + cPx.y) / 2} fontSize="9" fontWeight="700" fill="#d97706" opacity={0.55}>
+                      Accent: {metrics.accDist.toFixed(2)}m
+                    </text>
+                  </>
+                )}
 
                 {/* Podcast Table */}
                 {scenario === 'podcast_2' && (
@@ -1183,13 +1214,29 @@ export function StudioLayoutModal({ open, format, onClose }: StudioLayoutModalPr
                   </strong>
                 </div>
                 <div className="themed-card flex justify-between gap-2 rounded-lg px-2.5 py-1.5">
-                  <span style={{ color: 'var(--text-muted)' }}>Jarak Lampu Optimal</span>
-                  <strong className="text-right">{scenarioInfo.idealLightDist}</strong>
+                  <span style={{ color: 'var(--text-muted)' }}>Jarak &amp; Tinggi Key Light</span>
+                  <strong className="text-right">
+                    {scenarioInfo.idealLightDist} • {scenarioInfo.idealLightHeight}
+                  </strong>
                 </div>
-                <div className="themed-card flex justify-between gap-2 rounded-lg px-2.5 py-1.5">
-                  <span style={{ color: 'var(--text-muted)' }}>Tinggi Pencahayaan</span>
-                  <strong className="text-right">{scenarioInfo.idealLightHeight}</strong>
-                </div>
+                {hasFill && (
+                  <div className="themed-card flex justify-between gap-2 rounded-lg px-2.5 py-1.5">
+                    <span style={{ color: 'var(--text-muted)' }}>Fill Light (Lampu 2)</span>
+                    <strong className="text-right">1.2 – 1.8 m • Sejajar mata (daya 50%)</strong>
+                  </div>
+                )}
+                {hasRim && (
+                  <div className="themed-card flex justify-between gap-2 rounded-lg px-2.5 py-1.5">
+                    <span style={{ color: 'var(--text-muted)' }}>Rim / Hair Light (Lampu 3)</span>
+                    <strong className="text-right">1.0 – 1.6 m • Tinggi ±1.8–2.0 m belakang</strong>
+                  </div>
+                )}
+                {hasAccent && (
+                  <div className="themed-card flex justify-between gap-2 rounded-lg px-2.5 py-1.5">
+                    <span style={{ color: 'var(--text-muted)' }}>Warm Accent Latar (Lampu 4)</span>
+                    <strong className="text-right">0.3 – 0.6 m dari dinding latar</strong>
+                  </div>
+                )}
                 <div className="themed-card flex justify-between gap-2 rounded-lg px-2.5 py-1.5">
                   <span style={{ color: 'var(--text-muted)' }}>Jarak Mikrofon</span>
                   <strong className="text-right">{audioInfo.distance}</strong>

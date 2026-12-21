@@ -10,6 +10,7 @@ import {
   Image as ImageIcon,
   ScrollText,
   Search,
+  UploadCloud,
 } from 'lucide-react';
 import { EditorPanel } from './components/EditorPanel';
 import { FlowStepper, type WizardStep } from './components/FlowStepper';
@@ -18,7 +19,6 @@ import { MoodMusicPanel } from './components/MoodMusicPanel';
 import { SceneBoard } from './components/SceneBoard';
 import { StudioLayoutModal } from './components/StudioLayoutModal';
 import { TeleprompterModal } from './components/TeleprompterModal';
-import { VoEnginePanel } from './components/VoEnginePanel';
 import {
   AUDIO_PRESETS,
   SAMPLE_LONG_16_9,
@@ -89,7 +89,6 @@ export function App() {
   const [studioGuideOpen, setStudioGuideOpen] = useState(false);
   const [teleprompterOpen, setTeleprompterOpen] = useState(false);
   const enableLocalTts = import.meta.env.VITE_ENABLE_LOCAL_TTS === 'true';
-  const ttsApiUrl = (import.meta.env.VITE_TTS_API_URL || '').trim();
 
   const activeProject = useMemo(
     () => projects.find((p) => p.id === activeProjectId) ?? projects[0],
@@ -115,10 +114,16 @@ export function App() {
   const completedScenes = useMemo(
     () =>
       scenes.filter((s) => {
-        const c = activeProject.checklists[s.index];
-        return Boolean(c?.visual && c?.vo && c?.audio);
+        const sAssets = projectAssets.filter((a) => a.sceneIndex === s.index);
+        const hasVisual = sAssets.some((a) => a.kind === 'vid' || a.kind === 'img');
+        const hasVo = sAssets.some((a) => a.kind === 'vo');
+        const hasAudio =
+          sAssets.some((a) => a.kind === 'bgm' || a.kind === 'sfx') ||
+          projectAssets.some((a) => a.sceneIndex === 0) ||
+          Boolean(activeProject.checklists[s.index]?.audio);
+        return hasVisual && hasVo && hasAudio;
       }).length,
-    [scenes, activeProject.checklists],
+    [scenes, projectAssets, activeProject.checklists],
   );
 
   const globalBgms = useMemo(
@@ -261,68 +266,6 @@ export function App() {
     } catch {
       showToast('File backup .json tidak valid.');
     }
-  };
-
-  const handleAttachVoBlob = async (
-    sceneIndex: number,
-    blob: Blob,
-    filename: string,
-    durationSec: number,
-  ) => {
-    const existingSceneAssets = projectAssets.filter((a) => a.sceneIndex === sceneIndex);
-    const prevAutoVo = existingSceneAssets.find(
-      (a) => a.kind === 'vo' && a.originalName === filename,
-    );
-
-    if (prevAutoVo) {
-      const updated: SceneAsset = {
-        ...prevAutoVo,
-        blob,
-        size: blob.size,
-        mimeType: 'audio/mpeg',
-        createdAt: Date.now(),
-      };
-      await saveAsset(updated);
-      setAllAssets((prev) => prev.map((a) => (a.id === updated.id ? updated : a)));
-    } else {
-      const nextOrder =
-        existingSceneAssets.length > 0
-          ? Math.max(...existingSceneAssets.map((a) => a.order)) + 1
-          : 0;
-      const asset: SceneAsset = {
-        id: `${Date.now()}_${Math.random().toString(36).slice(2, 9)}`,
-        projectId: activeProject.id,
-        sceneIndex,
-        order: nextOrder,
-        kind: 'vo',
-        label: 'narasi',
-        originalName: filename,
-        mimeType: 'audio/mpeg',
-        size: blob.size,
-        blob,
-        createdAt: Date.now(),
-      };
-      await saveAsset(asset);
-      setAllAssets((prev) =>
-        [...prev, asset].sort((a, b) => a.sceneIndex - b.sceneIndex || a.order - b.order),
-      );
-    }
-
-    // Automatically mark VO checklist as done for this scene
-    const curCheck = activeProject.checklists[sceneIndex] ?? {
-      visual: false,
-      vo: false,
-      audio: false,
-    };
-    updateActiveProject({
-      checklists: {
-        ...activeProject.checklists,
-        [sceneIndex]: { ...curCheck, vo: true },
-      },
-    });
-    showToast(
-      `VO Scene ${sceneIndex} (${durationSec > 0 ? `${durationSec}d` : 'siap'}) otomatis masuk ke Langkah 4!`,
-    );
   };
 
   const handleApplyPresetToEmpty = () => {
@@ -671,17 +614,9 @@ export function App() {
             />
           )}
 
-          {/* STEP 3: Cari Klip Visual & Buat VO */}
+          {/* STEP 3: Cari Klip Visual, Buat VO & Kumpulkan File */}
           {activeStep === 3 && (
             <div className="space-y-4">
-              {ttsApiUrl && (
-                <VoEnginePanel
-                  apiUrl={ttsApiUrl}
-                  scenes={scenes}
-                  onAttachVoBlob={handleAttachVoBlob}
-                />
-              )}
-
               <div className="themed-card rounded-2xl p-4 sm:p-5">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <div>
@@ -740,6 +675,7 @@ export function App() {
                 {scenes.map((scene) => {
                   const orientation = activeProject.format === 'short_9_16' ? 'portrait' : 'landscape';
                   const kw = encodeURIComponent(scene.keyword || scene.heading);
+                  const sceneFilesCount = projectAssets.filter((a) => a.sceneIndex === scene.index).length;
                   return (
                     <div key={scene.index} className="themed-card rounded-2xl p-4">
                       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
@@ -749,9 +685,19 @@ export function App() {
                           </span>
                           <h3 className="text-sm font-extrabold">{scene.heading}</h3>
                         </div>
-                        <span className="themed-sub rounded-full px-2.5 py-0.5 text-[11px] font-bold">
-                          {scene.durasi || '-'}
-                        </span>
+                        <div className="flex items-center gap-1.5">
+                          {sceneFilesCount > 0 && (
+                            <span
+                              className="rounded-full px-2.5 py-0.5 text-[11px] font-bold"
+                              style={{ background: 'var(--accent-soft)', color: 'var(--accent)' }}
+                            >
+                              {sceneFilesCount} file terkumpul
+                            </span>
+                          )}
+                          <span className="themed-sub rounded-full px-2.5 py-0.5 text-[11px] font-bold">
+                            {scene.durasi || '-'}
+                          </span>
+                        </div>
                       </div>
                       <p className="mb-1.5 text-xs">
                         <strong>Visual:</strong> {scene.visual || '-'}
@@ -759,7 +705,7 @@ export function App() {
                       <p className="mb-3 text-xs">
                         <strong>VO:</strong> {scene.vo || '-'}
                       </p>
-                      <div className="flex flex-wrap gap-2">
+                      <div className="mb-3 flex flex-wrap gap-2">
                         <a
                           href={`https://www.pexels.com/search/videos/${kw}/?orientation=${orientation}`}
                           target="_blank"
@@ -791,6 +737,26 @@ export function App() {
                           {copiedId === `vo-${scene.index}` ? 'VO Disalin!' : 'Salin Teks VO'}
                         </button>
                       </div>
+
+                      {/* Pengumpulan File Langsung di Langkah 3 */}
+                      <label className="themed-sub flex cursor-pointer items-center justify-center gap-2 rounded-xl border-dashed p-2.5 text-xs font-semibold transition hover:opacity-85">
+                        <input
+                          type="file"
+                          multiple
+                          accept="video/*,image/*,audio/*"
+                          className="hidden"
+                          onChange={(e) => {
+                            if (e.target.files?.length) {
+                              handleAddFiles(scene.index, e.target.files, scene.defaultLabel);
+                              e.target.value = '';
+                            }
+                          }}
+                        />
+                        <UploadCloud className="h-4 w-4" style={{ color: 'var(--accent)' }} />
+                        <span>
+                          Kumpulkan file klip / gambar / VO Scene {String(scene.index).padStart(2, '0')} di sini (otomatis masuk review Langkah 4)
+                        </span>
+                      </label>
                     </div>
                   );
                 })}

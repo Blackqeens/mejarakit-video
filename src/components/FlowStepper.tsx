@@ -42,7 +42,7 @@ export function FlowStepper({
     },
     {
       num: 4,
-      title: 'Kumpulkan File',
+      title: 'Review File',
       hint: `${sceneAssetCount} aset • ${completedScenes}/${sceneCount} siap`,
       done: sceneCount > 0 && completedScenes === sceneCount,
     },

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Check, Copy, Layers, ListMusic, Sparkles, UploadCloud } from 'lucide-react';
+import { AlertTriangle, Check, CheckCircle2, Copy, Layers, ListMusic, Sparkles, UploadCloud } from 'lucide-react';
 import type {
   AudioPreset,
   SceneAsset,
@@ -54,6 +54,20 @@ export function SceneBoard({
   const globalBgms = assets
     .filter((a) => a.sceneIndex === 0)
     .sort((a, b) => a.order - b.order);
+
+  // Auto-evaluate readiness from actual uploaded files
+  const sceneReadiness = scenes.map((s) => {
+    const sAssets = assets.filter((a) => a.sceneIndex === s.index);
+    const hasVisual = sAssets.some((a) => a.kind === 'vid' || a.kind === 'img');
+    const hasVo = sAssets.some((a) => a.kind === 'vo');
+    const hasAudio = sAssets.some((a) => a.kind === 'bgm' || a.kind === 'sfx') || globalBgms.length > 0;
+    const missing: string[] = [];
+    if (!hasVisual) missing.push('Visual');
+    if (!hasVo) missing.push('VO');
+    if (!hasAudio) missing.push('BGM/SFX');
+    return { scene: s, hasVisual, hasVo, hasAudio, missing };
+  });
+  const missingScenes = sceneReadiness.filter((r) => r.missing.length > 0);
 
   const totalDeclaredSeconds = scenes.reduce((sum, s) => sum + s.durationSeconds, 0);
   const totalVo = scenes.reduce(
@@ -146,6 +160,41 @@ export function SceneBoard({
           </button>
         </div>
       </div>
+
+      {/* Review Kesiapan Semua File */}
+      {scenes.length > 0 && (
+        <div
+          className="rounded-xl px-3.5 py-2.5 text-xs"
+          style={
+            missingScenes.length === 0
+              ? { background: 'var(--accent-soft)', color: 'var(--accent)' }
+              : { background: 'var(--gold-soft)', color: 'var(--gold)' }
+          }
+        >
+          {missingScenes.length === 0 ? (
+            <div className="flex items-center gap-2 font-bold">
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
+              <span>Semua file untuk {scenes.length} scene sudah lengkap dan siap diekspor ke Langkah 5!</span>
+            </div>
+          ) : (
+            <div className="space-y-1">
+              <div className="flex items-center gap-1.5 font-extrabold">
+                <AlertTriangle className="h-4 w-4 shrink-0" />
+                <span>
+                  Review File: {scenes.length - missingScenes.length}/{scenes.length} scene lengkap (ceklis otomatis mengikuti file yang sudah diunggah):
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-1.5 pt-0.5 text-[11px] font-semibold">
+                {missingScenes.map((m) => (
+                  <span key={m.scene.index} className="themed-card rounded-md px-2 py-0.5">
+                    Scene {String(m.scene.index).padStart(2, '0')} kurang: <b>{m.missing.join(', ')}</b>
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Koleksi Multi-BGM & SFX Proyek */}
       <div className="themed-sub rounded-xl p-3">
@@ -250,6 +299,15 @@ export function SceneBoard({
               .filter((a) => a.sceneIndex === scene.index)
               .sort((a, b) => a.order - b.order);
 
+            const autoChecklist: SceneChecklist = {
+              visual: sceneAssets.some((a) => a.kind === 'vid' || a.kind === 'img'),
+              vo: sceneAssets.some((a) => a.kind === 'vo'),
+              audio:
+                sceneAssets.some((a) => a.kind === 'bgm' || a.kind === 'sfx') ||
+                globalBgms.length > 0 ||
+                Boolean(checklists[scene.index]?.audio),
+            };
+
             return (
               <SceneCard
                 key={`${scene.index}-${scene.heading}`}
@@ -257,7 +315,7 @@ export function SceneBoard({
                 format={format}
                 preset={preset}
                 assets={sceneAssets}
-                checklist={checklists[scene.index] ?? DEFAULT_CHECK}
+                checklist={autoChecklist || DEFAULT_CHECK}
                 onToggleCheck={onToggleCheck}
                 onAddFiles={onAddFiles}
                 onUpdateAsset={onUpdateAsset}
